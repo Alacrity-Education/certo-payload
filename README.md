@@ -1,67 +1,216 @@
-# Payload Blank Template
+# Certo
 
-This template comes configured with the bare minimum to get started on anything you need.
+Open Badges 3.0 digital credential platform built with PayloadCMS v3 and Next.js 15.
+
+Issue tamper-proof badges and certificates as W3C Verifiable Credentials, signed with Ed25519.
+Recipients get a permanent public URL they can share; anyone can verify the signature independently.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router, Turbopack) |
+| CMS / API | PayloadCMS v3 |
+| Database | PostgreSQL (via `@payloadcms/db-postgres`) |
+| Signing | Ed25519 via `jose` (compact JWT / JWS) |
+| Credential standard | W3C Verifiable Credentials v2 + Open Badges 3.0 |
+| Styling | Tailwind CSS v4 + DaisyUI v5 |
+| Animations | GSAP + `@gsap/react` |
+| Email (dev) | MailHog |
+
+---
+
+## Prerequisites
+
+- Node.js ≥ 20
+- Docker (for Postgres + MailHog)
+
+---
 
 ## Quick start
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+```bash
+# 1. Install dependencies
+npm install
 
-## Quick Start - local setup
+# 2. Copy and fill in env vars
+cp .env.example .env
+# Edit .env — see "Environment variables" section below
 
-To spin up this template locally, follow these steps:
+# 3. Start Postgres
+docker run -d --name certo-db \
+  -e POSTGRES_PASSWORD=postgres \
+  -p 54322:5432 \
+  postgres:16
 
-### Clone
+# 4. Start MailHog (optional — captures outgoing emails)
+docker run -d --name certo-mailhog \
+  -p 1025:1025 -p 8025:8025 \
+  mailhog/mailhog
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+# 5. Generate an Ed25519 signing key
+npm run generate:key
+# Copy the ED25519_PRIVATE_KEY_PKCS8 value into .env
 
-### Development
+# 6. Start the dev server (runs migrations automatically)
+npm run dev
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+# 7. Seed demo data
+npm run seed
+```
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+Open `http://localhost:3000` — the landing page is live.
+Open `http://localhost:3000/admin` — create your first Payload admin user on first run.
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+---
 
-#### Docker (Optional)
+## Environment variables
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+| Variable | Example | Notes |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:54322/postgres` | Postgres connection string |
+| `PAYLOAD_SECRET` | `<32+ char random string>` | JWT signing secret for Payload sessions |
+| `PUBLIC_URL` | `http://localhost:3000` | Embedded in credential `@id` and `verificationMethod` |
+| `SMTP_HOST` | `localhost` | SMTP host (MailHog in dev) |
+| `SMTP_PORT` | `1025` | SMTP port |
+| `SMTP_FROM` | `noreply@certo.local` | Sender address |
+| `SMTP_FROM_NAME` | `Certo` | Sender display name |
+| `ED25519_PRIVATE_KEY_PKCS8` | `LS0tLS1CRU...` | Base64-encoded PKCS8 DER. **Keep secret.** |
 
-To do so, follow these steps:
+Generate a key:
+```bash
+npm run generate:key
+```
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+---
 
-## How it works
+## Key URLs
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+| URL | What it does |
+|---|---|
+| `http://localhost:3000` | Public landing page |
+| `http://localhost:3000/admin` | PayloadCMS admin panel |
+| `http://localhost:3000/dashboard` | Issuer / recipient dashboard |
+| `http://localhost:3000/credentials/:uid` | Public credential badge page |
+| `http://localhost:3000/credentials/:uid/verify` | Cryptographic verification page |
+| `http://localhost:3000/api/credentials/uid/:uid` | OBv3 JSON-LD document (`application/ld+json`) |
+| `http://localhost:3000/api/credentials/uid/:uid/verify` | Verification JSON API |
+| `http://localhost:3000/api/profiles/:id/keys` | Per-issuer public key endpoint |
+| `http://localhost:8025` | MailHog web UI (captured emails) |
 
-### Collections
+---
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+## Available scripts
 
-- #### Users (Authentication)
+```bash
+npm run dev            # Start dev server with Turbopack
+npm run build          # Production build
+npm run start          # Serve production build
+npm run seed           # Seed demo data (idempotent)
+npm run generate:key   # Generate a fresh Ed25519 signing key
+npm run generate:types # Regenerate payload-types.ts after schema changes
+npm run test:int       # Integration tests (Vitest)
+npm run test:e2e       # End-to-end tests (Playwright)
+```
 
-  Users are auth-enabled collections that have access to the admin panel.
+---
 
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
+## Project structure
 
-- #### Media
+```
+src/
+├── app/
+│   ├── (frontend)/           # Public Next.js frontend
+│   │   ├── layout.tsx         # Navbar shell
+│   │   ├── page.tsx           # Landing page
+│   │   ├── login/             # Login form
+│   │   ├── register/          # Registration form
+│   │   ├── credentials/[uid]/ # Public credential badge + verify pages
+│   │   └── dashboard/         # Authenticated issuer/recipient dashboard
+│   ├── (payload)/            # PayloadCMS admin (auto-managed, do not edit)
+│   └── api/
+│       ├── issue/             # POST /api/issue — create + sign a credential
+│       └── og/credential/     # GET /api/og/credential/:uid — OG image
+├── collections/
+│   ├── Users.ts
+│   ├── Profiles.ts
+│   ├── Achievements.ts
+│   ├── Credentials.ts
+│   └── Media.ts
+├── components/
+│   ├── badge/                 # CredentialBadge (GSAP)
+│   ├── verify/                # VerificationChecks (GSAP)
+│   └── dashboard/             # Sidebar, forms, credential list
+├── endpoints/
+│   ├── credential-uid.ts      # GET uid/:uid, GET uid/:uid/verify, POST revoke, POST resend
+│   └── issuer-key.ts          # GET /api/issuer-key
+├── lib/
+│   ├── auth-utils.ts          # getCurrentUser(), requireAuth()
+│   └── credentials/
+│       ├── document.ts        # buildUnsignedCredential() — pure OBv3 builder
+│       ├── keys.ts            # derivePublicKeyMultibase()
+│       └── signing.ts         # buildAndSignCredential(), verifyCredentialJws()
+└── payload.config.ts
+scripts/
+├── generate-key.ts            # Ed25519 key generator
+└── seed.ts                    # Demo data seeder
+```
 
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
+---
 
-### Docker
+## Data model
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+```
+Users ──────────┐
+                ▼
+Profiles ───────────────────────────────────────┐
+  isIssuer: bool                                │ issuer
+  isRecipient: bool                             │
+  publicKeyMultibase: string (auto-derived)     │
+                                                │
+Achievements ───────────────────────────────────┤
+  image: Media                                  │ achievement
+  achievementType: Badge | Certificate | …      │
+  criteria.narrative: string                    │
+                                                ▼
+Credentials ← achievement, issuer, recipient (all Profiles)
+  uid: uuid (public identifier)
+  issuanceDate / expirationDate
+  revoked: bool
+  verifiableCredential: JSON-LD (signed OBv3)
+  jws: compact JWT
+```
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+---
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+## Credential signing
 
-## Questions
+When a `Credential` is created, the `afterChange` hook:
 
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+1. Calls `buildUnsignedCredential()` — assembles the W3C VC + OBv3 JSON-LD document
+2. Signs it with `jose` `SignJWT` using the Ed25519 private key → compact JWT
+3. Stores the signed document back on the record (via `context: { internal: true }` to bypass the immutability guard)
+4. Sends a notification email to the recipient
+
+Verification (`GET /api/credentials/uid/:uid/verify`) checks:
+- Revocation status (database flag)
+- Expiration date
+- Ed25519 signature (public key derived from `ED25519_PRIVATE_KEY_PKCS8`)
+
+Context URLs embedded in every credential:
+- `https://www.w3.org/ns/credentials/v2`
+- `https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json`
+
+---
+
+## Demo accounts (after `npm run seed`)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@certo.local | changeme |
+| Issuer | issuer@certo.local | changeme |
+| Recipient | alice@example.com | changeme |
+
+> Change all passwords before deploying to production.

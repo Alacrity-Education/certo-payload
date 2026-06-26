@@ -1,59 +1,42 @@
-import { headers as getHeaders } from 'next/headers.js'
-import Image from 'next/image'
-import { getPayload } from 'payload'
 import React from 'react'
-import { fileURLToPath } from 'url'
+import { HomeHero } from '../../components/HomeHero'
 
-import config from '@/payload.config'
-import './styles.css'
+const features = [
+  {
+    icon: '🏅',
+    title: 'Issue badges instantly',
+    desc: 'Create achievement types once, award them to anyone with a single click.',
+  },
+  {
+    icon: '🔐',
+    title: 'Cryptographically signed',
+    desc: 'Every credential carries an Ed25519 signature — unforgeable and independently verifiable.',
+  },
+  {
+    icon: '🌐',
+    title: 'Open standard',
+    desc: 'Built on W3C Verifiable Credentials and Open Badges 3.0 — works with any compatible wallet.',
+  },
+]
 
-export default async function HomePage() {
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
-
-  const fileURL = `vscode://file/${fileURLToPath(import.meta.url)}`
-
+export default function HomePage() {
   return (
-    <div className="home">
-      <div className="content">
-        <picture>
-          <source srcSet="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-favicon.svg" />
-          <Image
-            alt="Payload Logo"
-            height={65}
-            src="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-favicon.svg"
-            width={65}
-          />
-        </picture>
-        {!user && <h1>Welcome to your new project.</h1>}
-        {user && <h1>Welcome back, {user.email}</h1>}
-        <div className="links">
-          <a
-            className="admin"
-            href={payloadConfig.routes.admin}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Go to admin panel
-          </a>
-          <a
-            className="docs"
-            href="https://payloadcms.com/docs"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Documentation
-          </a>
-        </div>
-      </div>
-      <div className="footer">
-        <p>Update this page by editing</p>
-        <a className="codeLink" href={fileURL}>
-          <code>app/(frontend)/page.tsx</code>
-        </a>
-      </div>
-    </div>
+    <main>
+      <HomeHero />
+      <section className="max-w-5xl mx-auto px-4 pb-24 grid sm:grid-cols-3 gap-6">
+        {features.map((f) => (
+          <div key={f.title} className="card card-bordered bg-base-100 shadow-sm">
+            <div className="card-body">
+              <div className="text-4xl mb-3">{f.icon}</div>
+              <h2 className="card-title text-base">{f.title}</h2>
+              <p className="text-base-content/70 text-sm leading-relaxed">{f.desc}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+      <footer className="border-t border-base-200 py-6 text-center text-sm text-base-content/50">
+        Alacrity OpenBadges &mdash; Open Badges 3.0 &middot; <a href="/admin" className="link link-hover">Admin</a>
+      </footer>
+    </main>
   )
 }

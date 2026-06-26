@@ -69,6 +69,9 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    profiles: Profile;
+    achievements: Achievement;
+    credentials: Credential;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,13 +81,16 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    profiles: ProfilesSelect<false> | ProfilesSelect<true>;
+    achievements: AchievementsSelect<false> | AchievementsSelect<true>;
+    credentials: CredentialsSelect<false> | CredentialsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
   fallbackLocale: null;
   globals: {};
@@ -118,11 +124,21 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * User accounts for logging in to the admin panel and dashboard. Roles: "Admin" can manage all data; "Issuer" can create achievements and issue credentials; "Recipient" is a credential holder. After creating a user, go to Profiles → Add New to create their issuer profile and link it back here.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
+  /**
+   * Admin: full access to all data and settings. Issuer: can manage achievements and issue credentials via the dashboard. Recipient: can receive credentials (no dashboard access).
+   */
+  role: 'admin' | 'issuer' | 'recipient';
+  /**
+   * The Profile linked to this account. For issuers, the profile must have "Is issuer" enabled. You can also set this from the Profile side (Profiles → Login account tab).
+   */
+  profile?: (number | null) | Profile;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -143,11 +159,54 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Profiles represent organisations (issuers) or individuals (recipients). To set up an issuer: create a User with role "Issuer", then create a Profile here, enable "Is issuer", and link it to that user account.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profiles".
+ */
+export interface Profile {
+  id: number;
+  /**
+   * Full name of the organisation or person (shown on credentials).
+   */
+  name: string;
+  /**
+   * Contact email. For issuers this appears on issued credentials.
+   */
+  email: string;
+  /**
+   * Optional website URL for the organisation.
+   */
+  url?: string | null;
+  /**
+   * Logo or avatar shown on credential badges.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Grants issuer capabilities: can own achievements and sign credentials. Checking this will auto-generate a signing key (see "Signing key" tab).
+   */
+  isIssuer?: boolean | null;
+  /**
+   * Allows this profile to receive credentials. Usually true for individuals, can be false for pure issuer organisations.
+   */
+  isRecipient?: boolean | null;
+  /**
+   * The user account that owns this profile. Must be set for an issuer to access the dashboard. Create the user first (Users → Add New → set role to "Issuer"), then link here.
+   */
+  user?: (number | null) | User;
+  /**
+   * Auto-generated when "Is issuer" is enabled. Embedded in every credential this issuer signs. Do not edit manually.
+   */
+  publicKeyMultibase?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
-  id: string;
+  id: number;
   alt: string;
   updatedAt: string;
   createdAt: string;
@@ -163,10 +222,119 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "achievements".
+ */
+export interface Achievement {
+  id: number;
+  name: string;
+  description: string;
+  image: number | Media;
+  criteria: {
+    narrative: string;
+  };
+  achievementType: 'Badge' | 'Certificate' | 'Diploma' | 'Course' | 'Workshop';
+  tags?:
+    | {
+        tag?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  issuer: number | Profile;
+  /**
+   * Customize the certificate printed from credentials using this achievement.
+   */
+  printTemplate?: {
+    /**
+     * Optional. Overrides background color when set.
+     */
+    bgImage?: (number | null) | Media;
+    /**
+     * Used when no background image is set.
+     */
+    bgColor?: string | null;
+    accentColor?: string | null;
+    font?:
+      | (
+          | 'Georgia, serif'
+          | "'Palatino Linotype', Palatino, serif"
+          | 'Garamond, serif'
+          | "'Times New Roman', Times, serif"
+          | 'Arial, Helvetica, sans-serif'
+          | "'Helvetica Neue', Helvetica, Arial, sans-serif"
+        )
+      | null;
+    borderStyle?: ('solid' | 'double' | 'dashed' | 'none') | null;
+    /**
+     * Only applies when a background image is set.
+     */
+    bgOpacity?: number | null;
+    showQr?: boolean | null;
+    /**
+     * Background shown on the credential view page (what the recipient sees in their browser). Leave empty for no background.
+     */
+    screenBgImage?: (number | null) | Media;
+    /**
+     * Visibility of the background image on the credential page.
+     */
+    screenBgOpacity?: number | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credentials".
+ */
+export interface Credential {
+  id: number;
+  /**
+   * Auto-generated UUID. Used as the public credential identifier.
+   */
+  uid?: string | null;
+  name: string;
+  issuanceDate: string;
+  expirationDate?: string | null;
+  revoked?: boolean | null;
+  revokedAt?: string | null;
+  issuer: number | Profile;
+  recipient: number | Profile;
+  /**
+   * Optional DID or URL override for credentialSubject.id
+   */
+  recipientDid?: string | null;
+  achievement: number | Achievement;
+  /**
+   * Full signed OBv3 JSON-LD document. Auto-populated on create.
+   */
+  verifiableCredential?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  proof?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  jws?: string | null;
+  emailSent?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -183,20 +351,32 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
         relationTo: 'users';
-        value: string | User;
+        value: number | User;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'profiles';
+        value: number | Profile;
+      } | null)
+    | ({
+        relationTo: 'achievements';
+        value: number | Achievement;
+      } | null)
+    | ({
+        relationTo: 'credentials';
+        value: number | Credential;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -206,10 +386,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   key?: string | null;
   value?:
@@ -229,7 +409,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -240,6 +420,8 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
+  profile?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -274,6 +456,81 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profiles_select".
+ */
+export interface ProfilesSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  url?: T;
+  image?: T;
+  isIssuer?: T;
+  isRecipient?: T;
+  user?: T;
+  publicKeyMultibase?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "achievements_select".
+ */
+export interface AchievementsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  image?: T;
+  criteria?:
+    | T
+    | {
+        narrative?: T;
+      };
+  achievementType?: T;
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  issuer?: T;
+  printTemplate?:
+    | T
+    | {
+        bgImage?: T;
+        bgColor?: T;
+        accentColor?: T;
+        font?: T;
+        borderStyle?: T;
+        bgOpacity?: T;
+        showQr?: T;
+        screenBgImage?: T;
+        screenBgOpacity?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credentials_select".
+ */
+export interface CredentialsSelect<T extends boolean = true> {
+  uid?: T;
+  name?: T;
+  issuanceDate?: T;
+  expirationDate?: T;
+  revoked?: T;
+  revokedAt?: T;
+  issuer?: T;
+  recipient?: T;
+  recipientDid?: T;
+  achievement?: T;
+  verifiableCredential?: T;
+  proof?: T;
+  jws?: T;
+  emailSent?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

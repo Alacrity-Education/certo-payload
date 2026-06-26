@@ -1,0 +1,82 @@
+/**
+ * Builds the unsigned OBv3 JSON-LD credential document.
+ * Context URLs match the original Strapi implementation exactly.
+ */
+
+const PUBLIC_URL = () => process.env.PUBLIC_URL || process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3000'
+
+function absoluteMediaUrl(imageField: { url?: string } | string | null | undefined): string | undefined {
+  if (!imageField) return undefined
+  const url = typeof imageField === 'string' ? imageField : imageField.url
+  if (!url) return undefined
+  if (url.startsWith('http')) return url
+  return PUBLIC_URL() + url
+}
+
+export interface UnsignedCredentialInput {
+  uid: string
+  name: string
+  issuanceDate: string | Date
+  expirationDate?: string | Date | null
+  issuer: {
+    id: string
+    name: string
+    url?: string | null
+    image?: { url?: string } | string | null
+  }
+  recipient: {
+    id: string
+    email?: string | null
+  }
+  recipientDid?: string | null
+  achievement: {
+    id: string
+    name: string
+    description: string
+    image?: { url?: string } | string | null
+    criteria: { narrative: string }
+  }
+}
+
+export function buildUnsignedCredential(input: UnsignedCredentialInput): Record<string, unknown> {
+  const base = PUBLIC_URL()
+  const issuerImageId = absoluteMediaUrl(input.issuer.image)
+  const achievementImageId = absoluteMediaUrl(input.achievement.image)
+
+  const doc: Record<string, unknown> = {
+    '@context': [
+      'https://www.w3.org/ns/credentials/v2',
+      'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json',
+    ],
+    id: `${base}/credentials/${input.uid}`,
+    type: ['VerifiableCredential', 'OpenBadgeCredential'],
+    name: input.achievement.name,
+    issuer: {
+      id: `${base}/api/profiles/${input.issuer.id}/issuer`,
+      type: ['Profile'],
+      name: input.issuer.name,
+      ...(input.issuer.url ? { url: input.issuer.url } : {}),
+      ...(issuerImageId ? { image: { id: issuerImageId, type: 'Image' } } : {}),
+    },
+    issuanceDate: new Date(input.issuanceDate).toISOString(),
+    validFrom: new Date(input.issuanceDate).toISOString(),
+    ...(input.expirationDate
+      ? { expirationDate: new Date(input.expirationDate).toISOString() }
+      : {}),
+    credentialSubject: {
+      id: input.recipientDid ||
+        (input.recipient.email ? `mailto:${input.recipient.email}` : `${base}/api/profiles/${input.recipient.id}`),
+      type: ['AchievementSubject'],
+      achievement: {
+        id: `${base}/api/achievements/${input.achievement.id}`,
+        type: ['Achievement'],
+        name: input.achievement.name,
+        description: input.achievement.description,
+        ...(achievementImageId ? { image: { id: achievementImageId, type: 'Image' } } : {}),
+        criteria: { narrative: input.achievement.criteria.narrative },
+      },
+    },
+  }
+
+  return doc
+}
