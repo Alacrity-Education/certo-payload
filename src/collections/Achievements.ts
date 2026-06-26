@@ -11,6 +11,13 @@ export const Achievements: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'achievementType', 'issuer', 'createdAt'],
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          '/components/admin/ConfirmDeleteAchievement#ConfirmDeleteAchievement',
+        ],
+      },
+    },
   },
   access: {
     create: isIssuerOrAdmin,
@@ -31,6 +38,25 @@ export const Achievements: CollectionConfig = {
         'issuer.user': { equals: user.id },
       }
     },
+  },
+  hooks: {
+    beforeDelete: [
+      // Cascade: delete every credential issued from this achievement.
+      async ({ req, id }) => {
+        const { docs: deleted } = await req.payload.delete({
+          collection: 'credentials',
+          where: { achievement: { equals: id } },
+          req,
+          context: { cascadeFromAchievement: true },
+        })
+
+        if (deleted.length > 0) {
+          req.payload.logger.info(
+            `Cascade-deleted ${deleted.length} credential(s) for achievement ${id}`,
+          )
+        }
+      },
+    ],
   },
   fields: [
     {

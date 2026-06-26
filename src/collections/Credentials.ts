@@ -96,6 +96,9 @@ export const Credentials: CollectionConfig = {
     ],
     beforeDelete: [
       async ({ req }) => {
+        // Allow deletion when cascading from an achievement deletion.
+        if (req.context?.cascadeFromAchievement) return
+
         const user = req.user as User | null
         if (user?.role !== 'admin') {
           throw new Error('Credentials cannot be deleted. Use revocation instead.')
