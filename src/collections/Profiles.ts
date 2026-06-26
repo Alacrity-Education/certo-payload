@@ -1,9 +1,11 @@
 import type { CollectionConfig } from 'payload'
 import type { User } from '../payload-types'
 import { derivePublicKeyMultibase } from '../lib/credentials/keys'
+import { profileKeysEndpoint, profileIssuerEndpoint } from '../endpoints/profile-keys'
 
 export const Profiles: CollectionConfig = {
   slug: 'profiles',
+  endpoints: [profileKeysEndpoint, profileIssuerEndpoint],
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'isIssuer', 'isRecipient', 'user'],
