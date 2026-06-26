@@ -66,6 +66,8 @@ export default async function PrintSettingsPage({ params }: { params: Promise<{ 
       <PrintTemplateEditor
         achievementId={achievement.id}
         achievementName={achievement.name}
+        description={achievement.description ?? null}
+        criteriaNarrative={achievement.criteria?.narrative ?? null}
         issuerName={issuer?.name ?? 'Issuer'}
         badgeImageUrl={badgeImg}
         initial={{

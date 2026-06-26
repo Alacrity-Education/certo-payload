@@ -16,6 +16,8 @@ interface PrintTemplate {
 interface Props {
   achievementId: number
   achievementName: string
+  description: string | null
+  criteriaNarrative: string | null
   issuerName: string
   badgeImageUrl: string | null
   initial: Partial<PrintTemplate> & { bgImageUrl?: string | null; screenBgImageUrl?: string | null }
@@ -37,7 +39,7 @@ const BORDER_STYLES = [
   { label: 'None', value: 'none' },
 ]
 
-export function PrintTemplateEditor({ achievementId, achievementName, issuerName, badgeImageUrl, initial }: Props) {
+export function PrintTemplateEditor({ achievementId, achievementName, description, criteriaNarrative, issuerName, badgeImageUrl, initial }: Props) {
   const [tmpl, setTmpl] = useState<PrintTemplate>({
     bgImageId: initial.bgImageId ?? null,
     bgColor: initial.bgColor ?? '#ffffff',
@@ -287,6 +289,14 @@ export function PrintTemplateEditor({ achievementId, achievementName, issuerName
                   {badgeImageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={badgeImageUrl} alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+                  )}
+                  {description && (
+                    <div style={{ fontSize: 8, lineHeight: 1.5, color: '#444', maxWidth: '80%', whiteSpace: 'pre-line' }}>{description}</div>
+                  )}
+                  {criteriaNarrative && (
+                    <div style={{ fontSize: 7, lineHeight: 1.5, color: '#666', maxWidth: '80%', fontFamily: 'sans-serif', whiteSpace: 'pre-line' }}>
+                      <strong style={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>Criteria: </strong>{criteriaNarrative}
+                    </div>
                   )}
                   <div style={{ display: 'flex', gap: 20, fontSize: 8, color: '#555', marginTop: 4, fontFamily: 'sans-serif' }}>
                     <div><strong>Issued by</strong><br />{issuerName}</div>

@@ -131,6 +131,8 @@ export default async function CredentialPage({ params }: { params: Promise<{ uid
         <CredentialBadge
           badgeImageUrl={badgeImg}
           achievementName={achievement?.name ?? doc.name}
+          description={achievement?.description ?? null}
+          criteriaNarrative={achievement?.criteria?.narrative ?? null}
           issuerName={issuer?.name ?? 'Unknown issuer'}
           issuerImageUrl={mediaUrl(issuer?.image)}
           issuerUrl={issuer?.url ?? null}
@@ -146,6 +148,18 @@ export default async function CredentialPage({ params }: { params: Promise<{ uid
           <a href={`/credentials/${uid}/verify`} className="btn btn-outline btn-sm gap-2">
             🔍 Verify
           </a>
+          <a
+            href={`/credentials/${uid}/json`}
+            download={`credential-${uid}.json`}
+            className="btn btn-outline btn-sm gap-2"
+          >
+            ⬇ Download JSON
+          </a>
+          <CopyLinkButton
+            path={`/credentials/${uid}/json`}
+            label="📋 Copy JSON link"
+            copiedLabel="✓ JSON link copied!"
+          />
         </div>
       </main>
 
@@ -249,6 +263,32 @@ export default async function CredentialPage({ params }: { params: Promise<{ uid
             {badgeImg && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={badgeImg} alt="" style={{ width: 72, height: 72, objectFit: 'contain', margin: '6px 0' }} />
+            )}
+
+            {achievement?.description && (
+              <div style={{
+                fontSize: 12,
+                lineHeight: 1.5,
+                maxWidth: '75%',
+                color: onDark ? 'rgba(255,255,255,0.8)' : '#444',
+                whiteSpace: 'pre-line',
+              }}>
+                {achievement.description}
+              </div>
+            )}
+
+            {achievement?.criteria?.narrative && (
+              <div style={{
+                fontSize: 10,
+                lineHeight: 1.5,
+                maxWidth: '75%',
+                fontFamily: 'sans-serif',
+                color: onDark ? 'rgba(255,255,255,0.7)' : '#666',
+                whiteSpace: 'pre-line',
+              }}>
+                <strong style={{ textTransform: 'uppercase', letterSpacing: 1 }}>Criteria: </strong>
+                {achievement.criteria.narrative}
+              </div>
             )}
 
             <div style={{

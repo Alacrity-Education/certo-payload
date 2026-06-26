@@ -7,6 +7,8 @@ import Image from 'next/image'
 interface CredentialBadgeProps {
   badgeImageUrl: string | null
   achievementName: string
+  description: string | null
+  criteriaNarrative: string | null
   issuerName: string
   issuerImageUrl: string | null
   issuerUrl: string | null
@@ -20,6 +22,8 @@ interface CredentialBadgeProps {
 export function CredentialBadge({
   badgeImageUrl,
   achievementName,
+  description,
+  criteriaNarrative,
   issuerName,
   issuerImageUrl,
   issuerUrl,
@@ -65,6 +69,13 @@ export function CredentialBadge({
           <h1 className="text-3xl font-bold leading-tight">{achievementName}</h1>
         </div>
 
+        {/* Description */}
+        {description && (
+          <p className="text-center text-base-content/70 leading-relaxed max-w-xl mx-auto whitespace-pre-line">
+            {description}
+          </p>
+        )}
+
         {/* Recipient */}
         <div className="card card-bordered bg-transparent">
           <div className="card-body py-4 px-6">
@@ -95,6 +106,16 @@ export function CredentialBadge({
             </div>
           </div>
         </div>
+
+        {/* Criteria */}
+        {criteriaNarrative && (
+          <div className="card card-bordered bg-transparent">
+            <div className="card-body py-4 px-6">
+              <p className="text-xs uppercase tracking-widest text-base-content/50 font-medium mb-1">How it was earned</p>
+              <p className="leading-relaxed whitespace-pre-line">{criteriaNarrative}</p>
+            </div>
+          </div>
+        )}
 
         {/* Dates */}
         <div className="flex gap-4">

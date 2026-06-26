@@ -1,18 +1,30 @@
 'use client'
 import React, { useState } from 'react'
 
-export function CopyLinkButton() {
+interface CopyLinkButtonProps {
+  /** Relative path to copy (resolved against the current origin). Defaults to the current page URL. */
+  path?: string
+  label?: string
+  copiedLabel?: string
+}
+
+export function CopyLinkButton({
+  path,
+  label = '🔗 Copy link',
+  copiedLabel = '✓ Copied!',
+}: CopyLinkButtonProps = {}) {
   const [copied, setCopied] = useState(false)
 
   async function handleCopy() {
+    const url = path ? window.location.origin + path : window.location.href
     try {
-      await navigator.clipboard.writeText(window.location.href)
+      await navigator.clipboard.writeText(url)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
       // Fallback: select a temporary input
       const input = document.createElement('input')
-      input.value = window.location.href
+      input.value = url
       document.body.appendChild(input)
       input.select()
       document.execCommand('copy')
@@ -24,7 +36,7 @@ export function CopyLinkButton() {
 
   return (
     <button onClick={handleCopy} className="btn btn-outline btn-sm gap-2">
-      {copied ? '✓ Copied!' : '🔗 Copy link'}
+      {copied ? copiedLabel : label}
     </button>
   )
 }
