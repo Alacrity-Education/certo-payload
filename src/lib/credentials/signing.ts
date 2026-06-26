@@ -1,15 +1,46 @@
-import { SignJWT, jwtVerify, importSPKI } from 'jose'
-import { createPrivateKey, createPublicKey } from 'crypto'
-import { loadPrivateKey } from './keys'
+import { jwtVerify, importSPKI } from 'jose'
+import { createHash, sign as edSign, verify as edVerify } from 'crypto'
+import jsonld from 'jsonld'
+import { loadNodePrivateKey, loadNodePublicKey, encodeMultibaseBase58, decodeMultibaseBase58 } from './keys'
 import { buildUnsignedCredential } from './document'
+import { documentLoader } from './document-loader'
 import type { BasePayload } from 'payload'
 import type { Credential } from '../../payload-types'
 
 const PUBLIC_URL = () => process.env.PUBLIC_URL || process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3000'
 
+const PROOF_TYPE = 'Ed25519Signature2020'
+
+/** URDNA2015 RDF canonicalization to N-Quads, in safe mode (rejects dropped data). */
+async function canonize(doc: Record<string, unknown>): Promise<string> {
+  // Cast: @types/jsonld omits the `safe` option and over-narrows the document
+  // loader signature; the runtime behaviour is correct.
+  return jsonld.canonize(doc as jsonld.JsonLdDocument, {
+    algorithm: 'URDNA2015',
+    format: 'application/n-quads',
+    documentLoader: documentLoader as never,
+    safe: true,
+  } as object)
+}
+
 /**
- * Builds the full signed OBv3 credential document.
- * Signing matches the original Certo implementation: SignJWT with EdDSA via jose.
+ * Computes the Data Integrity signing input for the Ed25519Signature2020 suite:
+ * sha256(canonical proof config) || sha256(canonical document).
+ */
+async function buildSignData(
+  document: Record<string, unknown>,
+  proofConfig: Record<string, unknown>,
+): Promise<Buffer> {
+  const [docNQuads, proofNQuads] = await Promise.all([canonize(document), canonize(proofConfig)])
+  const docHash = createHash('sha256').update(docNQuads).digest()
+  const proofHash = createHash('sha256').update(proofNQuads).digest()
+  return Buffer.concat([proofHash, docHash])
+}
+
+/**
+ * Builds the full signed OBv3 credential document with a W3C Data Integrity
+ * `Ed25519Signature2020` proof (multibase `proofValue` over the canonicalized
+ * document), as required by external OBv3 validators.
  */
 export async function buildAndSignCredential(
   credentialDoc: Credential,
@@ -50,64 +81,69 @@ export async function buildAndSignCredential(
     },
   })
 
-  const privateKey = await loadPrivateKey()
-  const base = PUBLIC_URL()
-
-  // Sign the document (minus proof) as a JWT payload
-  const credentialPayload = { ...unsignedDoc }
-  delete credentialPayload.proof
-
-  const jws = await new SignJWT(credentialPayload as Record<string, unknown>)
-    .setProtectedHeader({ alg: 'EdDSA' })
-    .sign(privateKey)
-
-  const proof: Record<string, unknown> = {
-    type: 'Ed25519Signature2020',
+  // Proof configuration is canonicalized with the same @context as the document
+  // so that proof terms (type, verificationMethod, …) expand identically.
+  const proofConfig: Record<string, unknown> = {
+    '@context': unsignedDoc['@context'],
+    type: PROOF_TYPE,
     created: new Date().toISOString(),
-    verificationMethod: `${base}/api/profiles/${issuerId}/keys`,
+    verificationMethod: `${PUBLIC_URL()}/api/profiles/${issuerId}/keys`,
     proofPurpose: 'assertionMethod',
-    jws,
+  }
+
+  const signData = await buildSignData(unsignedDoc, proofConfig)
+  const signature = edSign(null, signData, loadNodePrivateKey())
+  const proofValue = encodeMultibaseBase58(signature)
+
+  // Final proof drops the @context (inherited from the enclosing document).
+  const proof: Record<string, unknown> = {
+    type: PROOF_TYPE,
+    created: proofConfig.created,
+    verificationMethod: proofConfig.verificationMethod,
+    proofPurpose: proofConfig.proofPurpose,
+    proofValue,
   }
 
   const verifiableCredential = { ...unsignedDoc, proof }
 
-  return { verifiableCredential, proof, jws }
+  // `jws` is retained on the model for backwards compatibility; the signature
+  // now lives in `proof.proofValue`.
+  return { verifiableCredential, proof, jws: '' }
 }
 
+type Check = { id: string; name: string; status: string; message: string }
+
 /**
- * Verifies a signed OBv3 credential's JWS proof.
- * Returns verified status and individual check results.
+ * Verifies a signed OBv3 credential's proof.
+ * Supports the current Data Integrity `proofValue` proofs and legacy `jws` proofs.
  */
 export async function verifyCredentialJws(
   verifiableCredential: Record<string, unknown>,
-): Promise<{ verified: boolean; checks: Array<{ id: string; name: string; status: string; message: string }> }> {
-  const checks: Array<{ id: string; name: string; status: string; message: string }> = []
+): Promise<{ verified: boolean; checks: Check[] }> {
+  const checks: Check[] = []
 
-  // Revocation check is done at the endpoint level (not here)
-  // Expiration check
-  const expDate = verifiableCredential.expirationDate as string | undefined
+  // Expiration check (VC 2.0 `validUntil`, with legacy `expirationDate` fallback).
+  const expDate = (verifiableCredential.validUntil || verifiableCredential.expirationDate) as string | undefined
   if (expDate && new Date(expDate) < new Date()) {
     checks.push({ id: 'expiration', name: 'Expiration', status: 'error', message: 'Credential has expired' })
     return { verified: false, checks }
   }
   checks.push({ id: 'expiration', name: 'Expiration', status: 'success', message: 'Not expired' })
 
-  // Signature check
   const proof = verifiableCredential.proof as Record<string, unknown> | undefined
-  if (!proof?.jws) {
-    checks.push({ id: 'signature', name: 'Signature', status: 'error', message: 'No JWS proof found' })
+  if (!proof) {
+    checks.push({ id: 'signature', name: 'Signature', status: 'error', message: 'No proof found' })
     return { verified: false, checks }
   }
 
   try {
-    // Derive public key via Node.js crypto (avoids jose non-extractable limitation)
-    const pem = process.env.ED25519_PRIVATE_KEY_PKCS8
-    if (!pem) throw new Error('ED25519_PRIVATE_KEY_PKCS8 not set')
-    const nodePrivKey = createPrivateKey(Buffer.from(pem, 'base64').toString('utf8'))
-    const nodePubKey = createPublicKey(nodePrivKey)
-    const spkiPem = nodePubKey.export({ type: 'spki', format: 'pem' }) as string
-    const publicKey = await importSPKI(spkiPem, 'EdDSA')
-    await jwtVerify(proof.jws as string, publicKey)
+    if (proof.proofValue) {
+      await verifyDataIntegrity(verifiableCredential, proof)
+    } else if (proof.jws) {
+      await verifyLegacyJws(proof.jws as string)
+    } else {
+      throw new Error("No 'proofValue' in proof")
+    }
     checks.push({ id: 'signature', name: 'Signature', status: 'success', message: 'Valid Ed25519 signature' })
   } catch (err) {
     checks.push({
@@ -120,4 +156,35 @@ export async function verifyCredentialJws(
   }
 
   return { verified: true, checks }
+}
+
+/** Verifies a Data Integrity Ed25519Signature2020 proof. */
+async function verifyDataIntegrity(
+  verifiableCredential: Record<string, unknown>,
+  proof: Record<string, unknown>,
+): Promise<void> {
+  const document = { ...verifiableCredential }
+  delete (document as Record<string, unknown>).proof
+
+  const proofConfig: Record<string, unknown> = {
+    '@context': verifiableCredential['@context'],
+    type: proof.type,
+    created: proof.created,
+    verificationMethod: proof.verificationMethod,
+    proofPurpose: proof.proofPurpose,
+  }
+
+  const signData = await buildSignData(document, proofConfig)
+  const signature = decodeMultibaseBase58(proof.proofValue as string)
+
+  if (!edVerify(null, signData, loadNodePublicKey(), signature)) {
+    throw new Error('Invalid signature')
+  }
+}
+
+/** Verifies a legacy JWS proof (credentials issued before Data Integrity). */
+async function verifyLegacyJws(jws: string): Promise<void> {
+  const spkiPem = loadNodePublicKey().export({ type: 'spki', format: 'pem' }) as string
+  const publicKey = await importSPKI(spkiPem, 'EdDSA')
+  await jwtVerify(jws, publicKey)
 }

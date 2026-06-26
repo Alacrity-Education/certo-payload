@@ -47,6 +47,7 @@ export function buildUnsignedCredential(input: UnsignedCredentialInput): Record<
     '@context': [
       'https://www.w3.org/ns/credentials/v2',
       'https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json',
+      'https://w3id.org/security/suites/ed25519-2020/v1',
     ],
     id: `${base}/credentials/${input.uid}`,
     type: ['VerifiableCredential', 'OpenBadgeCredential'],
@@ -58,10 +59,11 @@ export function buildUnsignedCredential(input: UnsignedCredentialInput): Record<
       ...(input.issuer.url ? { url: input.issuer.url } : {}),
       ...(issuerImageId ? { image: { id: issuerImageId, type: 'Image' } } : {}),
     },
-    issuanceDate: new Date(input.issuanceDate).toISOString(),
+    // VC 2.0 terms (issuanceDate/expirationDate are VC 1.1 and are not defined
+    // in the v2 context, so they would be dropped during canonicalization).
     validFrom: new Date(input.issuanceDate).toISOString(),
     ...(input.expirationDate
-      ? { expirationDate: new Date(input.expirationDate).toISOString() }
+      ? { validUntil: new Date(input.expirationDate).toISOString() }
       : {}),
     credentialSubject: {
       id: input.recipientDid ||
