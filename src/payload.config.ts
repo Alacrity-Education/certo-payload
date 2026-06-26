@@ -36,12 +36,16 @@ export default buildConfig({
     },
   }),
   email: nodemailerAdapter({
-    defaultFromAddress: process.env.SMTP_FROM || 'noreply@certo.local',
+    defaultFromAddress: process.env.SMTP_FROM || 'noreply@alacrity.ro',
     defaultFromName: process.env.SMTP_FROM_NAME || 'Alacrity OpenBadges',
     transportOptions: {
-      host: process.env.SMTP_HOST || 'localhost',
-      port: Number(process.env.SMTP_PORT) || 1025,
-      secure: false,
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.SMTP_PORT) || 587,
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER || '',
+        pass: process.env.SMTP_PASS || '',
+      },
     },
   }),
   sharp,
