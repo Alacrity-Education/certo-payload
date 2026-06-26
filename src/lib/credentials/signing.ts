@@ -11,7 +11,14 @@ const PUBLIC_URL = () => process.env.PUBLIC_URL || process.env.PAYLOAD_PUBLIC_SE
 
 const PROOF_TYPE = 'Ed25519Signature2020'
 
-/** URDNA2015 RDF canonicalization to N-Quads, in safe mode (rejects dropped data). */
+/**
+ * URDNA2015 RDF canonicalization to N-Quads.
+ *
+ * `safe: false` so that VC 1.1 alias terms we add for older plain-JSON schemas
+ * (issuanceDate/expirationDate) — which are undefined in the v2/OB contexts — are
+ * silently dropped rather than throwing. They are absent from the canonical form,
+ * so the proof covers exactly the defined VC 2.0 graph.
+ */
 async function canonize(doc: Record<string, unknown>): Promise<string> {
   // Cast: @types/jsonld omits the `safe` option and over-narrows the document
   // loader signature; the runtime behaviour is correct.
@@ -19,7 +26,7 @@ async function canonize(doc: Record<string, unknown>): Promise<string> {
     algorithm: 'URDNA2015',
     format: 'application/n-quads',
     documentLoader: documentLoader as never,
-    safe: true,
+    safe: false,
   } as object)
 }
 
@@ -45,7 +52,7 @@ async function buildSignData(
 export async function buildAndSignCredential(
   credentialDoc: Credential,
   payload: BasePayload,
-): Promise<{ verifiableCredential: Record<string, unknown>; proof: Record<string, unknown>; jws: string }> {
+): Promise<{ verifiableCredential: Record<string, unknown>; proof: Record<string, unknown>[]; jws: string }> {
   const issuerId = typeof credentialDoc.issuer === 'object' ? credentialDoc.issuer.id : credentialDoc.issuer
   const recipientId = typeof credentialDoc.recipient === 'object' ? credentialDoc.recipient.id : credentialDoc.recipient
   const achievementId = typeof credentialDoc.achievement === 'object' ? credentialDoc.achievement.id : credentialDoc.achievement
@@ -104,11 +111,14 @@ export async function buildAndSignCredential(
     proofValue,
   }
 
-  const verifiableCredential = { ...unsignedDoc, proof }
+  // `proof` is an array: required by older OBv3 plain-JSON schemas and accepted
+  // (oneOf object|array) by the current one.
+  const proofArray = [proof]
+  const verifiableCredential = { ...unsignedDoc, proof: proofArray }
 
   // `jws` is retained on the model for backwards compatibility; the signature
   // now lives in `proof.proofValue`.
-  return { verifiableCredential, proof, jws: '' }
+  return { verifiableCredential, proof: proofArray, jws: '' }
 }
 
 type Check = { id: string; name: string; status: string; message: string }
@@ -130,7 +140,8 @@ export async function verifyCredentialJws(
   }
   checks.push({ id: 'expiration', name: 'Expiration', status: 'success', message: 'Not expired' })
 
-  const proof = verifiableCredential.proof as Record<string, unknown> | undefined
+  const rawProof = verifiableCredential.proof
+  const proof = (Array.isArray(rawProof) ? rawProof[0] : rawProof) as Record<string, unknown> | undefined
   if (!proof) {
     checks.push({ id: 'signature', name: 'Signature', status: 'error', message: 'No proof found' })
     return { verified: false, checks }

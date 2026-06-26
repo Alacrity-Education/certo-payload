@@ -59,11 +59,19 @@ export function buildUnsignedCredential(input: UnsignedCredentialInput): Record<
       ...(input.issuer.url ? { url: input.issuer.url } : {}),
       ...(issuerImageId ? { image: { id: issuerImageId, type: 'Image' } } : {}),
     },
-    // VC 2.0 terms (issuanceDate/expirationDate are VC 1.1 and are not defined
-    // in the v2 context, so they would be dropped during canonicalization).
+    // VC 2.0 terms used for the signed graph (validFrom/validUntil are defined
+    // in the v2 context and are what the Data Integrity proof covers).
     validFrom: new Date(input.issuanceDate).toISOString(),
     ...(input.expirationDate
       ? { validUntil: new Date(input.expirationDate).toISOString() }
+      : {}),
+    // VC 1.1 aliases for compatibility with older OBv3 *plain-JSON* schemas that
+    // still require `issuanceDate`/`expirationDate`. These are not defined in the
+    // v2/OB contexts, so JSON-LD canonicalization drops them — the signed canonical
+    // form is unchanged and they carry the same values as validFrom/validUntil.
+    issuanceDate: new Date(input.issuanceDate).toISOString(),
+    ...(input.expirationDate
+      ? { expirationDate: new Date(input.expirationDate).toISOString() }
       : {}),
     credentialSubject: {
       id: input.recipientDid ||
