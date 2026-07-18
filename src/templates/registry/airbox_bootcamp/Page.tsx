@@ -1,7 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import gsap from 'gsap'
 import { CredentialActions } from '@/templates/CredentialActions'
 import { CircuitBackground } from './CircuitBackground'
 import type { CredentialView } from '@/templates/types'
@@ -15,30 +13,6 @@ import type { CredentialView } from '@/templates/types'
 export function ModernPage({ view }: { view: CredentialView }) {
   const { achievement, issuer, recipient } = view
 
-  const ringRef = useRef<HTMLDivElement>(null)
-  const spinRef = useRef<gsap.core.Tween | null>(null)
-  const [ready, setReady] = useState(false)
-
-  // While the circuit is loading, gently rotate the ring as a loading cue.
-  useEffect(() => {
-    const el = ringRef.current
-    if (!el) return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const spin = gsap.to(el, { rotation: '+=360', duration: 16, ease: 'none', repeat: -1 })
-    spinRef.current = spin
-    return () => {
-      spin.kill()
-      spinRef.current = null
-    }
-  }, [])
-
-  // Once the circuit is ready, ease the ring rotation to a stop.
-  useEffect(() => {
-    if (!ready || !spinRef.current) return
-    const spin = spinRef.current
-    gsap.to(spin, { timeScale: 0, duration: 1, ease: 'power2.out', onComplete: () => spin.kill() })
-  }, [ready])
-
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
       {/* ── Background ─────────────────────────────────────────── */}
@@ -49,21 +23,17 @@ export function ModernPage({ view }: { view: CredentialView }) {
         <CircuitBackground
           src="/api/media/file/airbox_certificate_bg.svg"
           className="absolute inset-0 h-full w-full [&_svg]:h-full [&_svg]:w-full"
-          onReady={() => setReady(true)}
         />
-        {/* Dashed ring — desktop only, centred full-screen (as before the
-            responsive work). Removed on < lg so the circuit + bird carry the
-            smaller layouts. Inner wrapper is the rotation target for the load spin. */}
+        {/* Dashed ring — desktop only, centred full-screen. Removed on < lg so
+            the circuit + bird carry the smaller layouts. */}
         <div className="absolute inset-0 hidden lg:block">
-          <div ref={ringRef} className="relative h-full w-full">
-            <Image
-              src="/api/media/file/airbox_certificate_bg_circle.svg"
-              alt=""
-              fill
-              priority
-              className="select-none object-cover"
-            />
-          </div>
+          <Image
+            src="/api/media/file/airbox_certificate_bg_circle.svg"
+            alt=""
+            fill
+            priority
+            className="select-none object-cover"
+          />
         </div>
       </div>
 
