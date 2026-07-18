@@ -58,7 +58,7 @@ export function ModernPage({ view }: { view: CredentialView }) {
           )}
 
           {/* White panel behind the text only */}
-          <div className="w-full rounded-3xl bg-inherit px-5 py-6  sm:px-8 sm:py-8">
+          <div className="w-full bg-white rounded-3xl  px-5 py-6  sm:px-8 sm:py-8">
             <h1 className="text-center text-3xl font-bold leading-tight text-primary sm:text-4xl md:text-5xl">
               {achievement.name}
             </h1>
