@@ -1,45 +1,36 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+/**
+ * Incremental follow-up to 20260718_100300: that migration created
+ * enum_achievements_template with ('classic', 'modern'). The AirBox Bootcamp
+ * template ('airboxb') was added afterwards and is now the default, so the enum
+ * needs that value and the column default needs to point at it.
+ *
+ * We recreate the enum (rename → create new → recast column → drop old) rather
+ * than `ALTER TYPE ... ADD VALUE`, because a newly added enum value cannot be
+ * used (e.g. as a column default) in the same transaction the migration runs in.
+ */
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_achievements_template" AS ENUM('airboxb', 'classic', 'modern');
-  ALTER TABLE "achievements" DROP CONSTRAINT "achievements_print_template_bg_image_id_media_id_fk";
-  
-  ALTER TABLE "achievements" DROP CONSTRAINT "achievements_print_template_screen_bg_image_id_media_id_fk";
-  
-  DROP INDEX "achievements_print_template_print_template_bg_image_idx";
-  DROP INDEX "achievements_print_template_print_template_screen_bg_ima_idx";
-  ALTER TABLE "achievements" ADD COLUMN "template" "enum_achievements_template" DEFAULT 'airboxb';
-  ALTER TABLE "achievements" DROP COLUMN "print_template_bg_image_id";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_bg_color";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_accent_color";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_font";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_border_style";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_bg_opacity";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_show_qr";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_screen_bg_image_id";
-  ALTER TABLE "achievements" DROP COLUMN "print_template_screen_bg_opacity";
-  DROP TYPE "public"."enum_achievements_print_template_font";
-  DROP TYPE "public"."enum_achievements_print_template_border_style";`)
+    ALTER TABLE "achievements" ALTER COLUMN "template" DROP DEFAULT;
+    ALTER TYPE "public"."enum_achievements_template" RENAME TO "enum_achievements_template_old";
+    CREATE TYPE "public"."enum_achievements_template" AS ENUM('airboxb', 'classic', 'modern');
+    ALTER TABLE "achievements"
+      ALTER COLUMN "template" TYPE "public"."enum_achievements_template"
+      USING "template"::text::"public"."enum_achievements_template";
+    ALTER TABLE "achievements" ALTER COLUMN "template" SET DEFAULT 'airboxb';
+    DROP TYPE "public"."enum_achievements_template_old";`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_achievements_print_template_font" AS ENUM('Georgia, serif', '''Palatino Linotype'', Palatino, serif', 'Garamond, serif', '''Times New Roman'', Times, serif', 'Arial, Helvetica, sans-serif', '''Helvetica Neue'', Helvetica, Arial, sans-serif');
-  CREATE TYPE "public"."enum_achievements_print_template_border_style" AS ENUM('solid', 'double', 'dashed', 'none');
-  ALTER TABLE "achievements" ADD COLUMN "print_template_bg_image_id" integer;
-  ALTER TABLE "achievements" ADD COLUMN "print_template_bg_color" varchar DEFAULT '#ffffff';
-  ALTER TABLE "achievements" ADD COLUMN "print_template_accent_color" varchar DEFAULT '#6550a3';
-  ALTER TABLE "achievements" ADD COLUMN "print_template_font" "enum_achievements_print_template_font" DEFAULT 'Georgia, serif';
-  ALTER TABLE "achievements" ADD COLUMN "print_template_border_style" "enum_achievements_print_template_border_style" DEFAULT 'solid';
-  ALTER TABLE "achievements" ADD COLUMN "print_template_bg_opacity" numeric DEFAULT 100;
-  ALTER TABLE "achievements" ADD COLUMN "print_template_show_qr" boolean DEFAULT true;
-  ALTER TABLE "achievements" ADD COLUMN "print_template_screen_bg_image_id" integer;
-  ALTER TABLE "achievements" ADD COLUMN "print_template_screen_bg_opacity" numeric DEFAULT 20;
-  ALTER TABLE "achievements" ADD CONSTRAINT "achievements_print_template_bg_image_id_media_id_fk" FOREIGN KEY ("print_template_bg_image_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
-  ALTER TABLE "achievements" ADD CONSTRAINT "achievements_print_template_screen_bg_image_id_media_id_fk" FOREIGN KEY ("print_template_screen_bg_image_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
-  CREATE INDEX "achievements_print_template_print_template_bg_image_idx" ON "achievements" USING btree ("print_template_bg_image_id");
-  CREATE INDEX "achievements_print_template_print_template_screen_bg_ima_idx" ON "achievements" USING btree ("print_template_screen_bg_image_id");
-  ALTER TABLE "achievements" DROP COLUMN "template";
-  DROP TYPE "public"."enum_achievements_template";`)
+    ALTER TABLE "achievements" ALTER COLUMN "template" DROP DEFAULT;
+    UPDATE "achievements" SET "template" = 'classic' WHERE "template" = 'airboxb';
+    ALTER TYPE "public"."enum_achievements_template" RENAME TO "enum_achievements_template_old";
+    CREATE TYPE "public"."enum_achievements_template" AS ENUM('classic', 'modern');
+    ALTER TABLE "achievements"
+      ALTER COLUMN "template" TYPE "public"."enum_achievements_template"
+      USING "template"::text::"public"."enum_achievements_template";
+    ALTER TABLE "achievements" ALTER COLUMN "template" SET DEFAULT 'classic';
+    DROP TYPE "public"."enum_achievements_template_old";`)
 }
