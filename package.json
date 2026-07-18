@@ -6,8 +6,11 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "prebuild": "npm run generate:templates",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "predev": "npm run generate:templates",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "generate:templates": "cross-env NODE_OPTIONS=--no-deprecation npx tsx scripts/generate-templates.ts",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",

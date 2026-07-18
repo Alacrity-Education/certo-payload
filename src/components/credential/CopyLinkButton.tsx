@@ -10,7 +10,7 @@ interface CopyLinkButtonProps {
 
 export function CopyLinkButton({
   path,
-  label = '🔗 Copy link',
+  label = 'Copy link',
   copiedLabel = '✓ Copied!',
 }: CopyLinkButtonProps = {}) {
   const [copied, setCopied] = useState(false)
@@ -35,7 +35,10 @@ export function CopyLinkButton({
   }
 
   return (
-    <button onClick={handleCopy} className="btn btn-outline btn-sm gap-2">
+    <button
+      onClick={handleCopy}
+      className="btn bg-base-100  btn-outline btn-sm  md:btn-md gap-2 border-2"
+    >
       {copied ? copiedLabel : label}
     </button>
   )

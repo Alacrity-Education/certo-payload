@@ -241,43 +241,9 @@ export interface Achievement {
     | null;
   issuer: number | Profile;
   /**
-   * Customize the certificate printed from credentials using this achievement.
+   * The code-defined layout used to render this achievement's credential page and printed certificate. Templates live in src/templates/registry.
    */
-  printTemplate?: {
-    /**
-     * Optional. Overrides background color when set.
-     */
-    bgImage?: (number | null) | Media;
-    /**
-     * Used when no background image is set.
-     */
-    bgColor?: string | null;
-    accentColor?: string | null;
-    font?:
-      | (
-          | 'Georgia, serif'
-          | "'Palatino Linotype', Palatino, serif"
-          | 'Garamond, serif'
-          | "'Times New Roman', Times, serif"
-          | 'Arial, Helvetica, sans-serif'
-          | "'Helvetica Neue', Helvetica, Arial, sans-serif"
-        )
-      | null;
-    borderStyle?: ('solid' | 'double' | 'dashed' | 'none') | null;
-    /**
-     * Only applies when a background image is set.
-     */
-    bgOpacity?: number | null;
-    showQr?: boolean | null;
-    /**
-     * Background shown on the credential view page (what the recipient sees in their browser). Leave empty for no background.
-     */
-    screenBgImage?: (number | null) | Media;
-    /**
-     * Visibility of the background image on the credential page.
-     */
-    screenBgOpacity?: number | null;
-  };
+  template?: ('airboxb' | 'classic' | 'modern') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -494,19 +460,7 @@ export interface AchievementsSelect<T extends boolean = true> {
         id?: T;
       };
   issuer?: T;
-  printTemplate?:
-    | T
-    | {
-        bgImage?: T;
-        bgColor?: T;
-        accentColor?: T;
-        font?: T;
-        borderStyle?: T;
-        bgOpacity?: T;
-        showQr?: T;
-        screenBgImage?: T;
-        screenBgOpacity?: T;
-      };
+  template?: T;
   updatedAt?: T;
   createdAt?: T;
 }
