@@ -36,6 +36,7 @@ export function buildSampleView(overrides?: {
       imageUrl: overrides?.issuerImageUrl ?? null,
       url: 'https://example.org',
       email: 'issuer@example.org',
+      linkedinOrgId: null,
     },
     recipient: { name: 'Alex Doe' },
     issuanceDateISO: '2026-01-01T00:00:00.000Z',

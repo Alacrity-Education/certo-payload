@@ -21,17 +21,24 @@ export function CredentialActions({
 
   // LinkedIn "Add to profile" — a plain URL flow, no API key required.
   const issued = new Date(view.issuanceDateISO)
-  const linkedInUrl =
-    'https://www.linkedin.com/profile/add?' +
-    new URLSearchParams({
-      startTask: 'CERTIFICATION_NAME',
-      name: view.achievement.name,
-      organizationName: view.issuer.name,
-      issueYear: String(issued.getFullYear()),
-      issueMonth: String(issued.getMonth() + 1),
-      certUrl: view.publicUrl,
-      certId: uid,
-    }).toString()
+  const params: Record<string, string> = {
+    startTask: 'CERTIFICATION_NAME',
+    name: view.achievement.name,
+    issueYear: String(issued.getFullYear()),
+    issueMonth: String(issued.getMonth() + 1),
+    certUrl: view.publicUrl,
+    certId: uid,
+  }
+  // Prefer the verified organization id (links to the company page + logo);
+  // fall back to the plain name when LINKEDIN_ORG_ID isn't configured.
+  if (view.issuer.linkedinOrgId) params.organizationId = view.issuer.linkedinOrgId
+  else params.organizationName = view.issuer.name
+  if (view.expirationDateISO) {
+    const exp = new Date(view.expirationDateISO)
+    params.expirationYear = String(exp.getFullYear())
+    params.expirationMonth = String(exp.getMonth() + 1)
+  }
+  const linkedInUrl = 'https://www.linkedin.com/profile/add?' + new URLSearchParams(params).toString()
 
   const btn = 'btn btn-outline btn-sm md:btn-md bg-base-100 gap-2 border-2'
 

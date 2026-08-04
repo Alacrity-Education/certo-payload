@@ -2,6 +2,8 @@ import { ImageResponse } from 'next/og'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import QRCode from 'qrcode'
+import { readFile } from 'fs/promises'
+import path from 'path'
 import type { Profile, Achievement, Media } from '@/payload-types'
 
 export const runtime = 'nodejs'
@@ -15,13 +17,49 @@ const MUTED = '#4b4560'
 const WIDTH = 2000
 const HEIGHT = 1414
 
-// Absolute URL for a media field, resolved against the request's own origin so
-// satori can fetch it regardless of how PUBLIC_URL is configured.
-function mediaUrl(field: unknown, origin: string): string | null {
+function mimeFromExt(name: string): string {
+  const ext = path.extname(name).toLowerCase()
+  if (ext === '.svg') return 'image/svg+xml'
+  if (ext === '.png') return 'image/png'
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg'
+  if (ext === '.webp') return 'image/webp'
+  return 'application/octet-stream'
+}
+
+/**
+ * Load an image as a base64 data URI so satori never has to fetch it itself
+ * (a failed <img> fetch throws and blanks the whole certificate). Committed
+ * media assets are read straight from disk; anything else falls back to HTTP.
+ * Returns null on failure so the caller can render without that image.
+ */
+async function loadImage(rawUrl: string | null, origin: string): Promise<string | null> {
+  if (!rawUrl) return null
+  const localMatch = rawUrl.match(/\/api\/media\/file\/(.+)$/)
+  if (localMatch) {
+    try {
+      const filename = decodeURIComponent(localMatch[1])
+      const buf = await readFile(path.join(process.cwd(), 'media', filename))
+      return `data:${mimeFromExt(filename)};base64,${buf.toString('base64')}`
+    } catch {
+      // fall through to HTTP
+    }
+  }
+  try {
+    const res = await fetch(rawUrl.startsWith('http') ? rawUrl : origin + rawUrl)
+    if (!res.ok) return null
+    const contentType = res.headers.get('content-type') || 'image/png'
+    const buf = Buffer.from(await res.arrayBuffer())
+    return `data:${contentType};base64,${buf.toString('base64')}`
+  } catch {
+    return null
+  }
+}
+
+/** Relative media URL (e.g. /api/media/file/x.png) or absolute, or null. */
+function mediaUrl(field: unknown): string | null {
   if (!field || typeof field !== 'object') return null
   const m = field as Media
-  if (!m.url) return null
-  return m.url.startsWith('http') ? m.url : origin + m.url
+  return m.url ?? null
 }
 
 /**
@@ -47,7 +85,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ uid: str
   const issuer = doc.issuer as Profile
   const recipient = doc.recipient as Profile
   const achievement = doc.achievement as Achievement
-  const badgeUrl = mediaUrl(achievement?.image, origin)
 
   const issuanceDateLabel = new Date(doc.issuanceDate).toLocaleDateString(undefined, { dateStyle: 'long' })
   const revoked = doc.revoked ?? false
@@ -59,7 +96,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ uid: str
     margin: 1,
   })
 
-  const bgUrl = `${origin}/api/media/file/print.png`
+  // Pre-load images as data URIs (disk-first) so satori never fetches them.
+  const [bgData, badgeData] = await Promise.all([
+    loadImage('/api/media/file/print.png', origin),
+    loadImage(mediaUrl(achievement?.image), origin),
+  ])
 
   const foot = (label: string, value: string, upper = false) => (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -74,8 +115,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ uid: str
     (
       <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%', backgroundColor: '#ffffff' }}>
         {/* Pre-composed A4 background (circuit + ring + bird + logo) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={bgUrl} width={WIDTH} height={HEIGHT} style={{ position: 'absolute', top: 0, left: 0, width: WIDTH, height: HEIGHT }} />
+        {bgData && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={bgData} width={WIDTH} height={HEIGHT} style={{ position: 'absolute', top: 0, left: 0, width: WIDTH, height: HEIGHT }} />
+        )}
 
         {/* Text laid out inside the ring */}
         <div
@@ -93,9 +136,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ uid: str
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: 1120 }}>
-            {badgeUrl && (
+            {badgeData && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={badgeUrl} width={190} height={190} style={{ objectFit: 'contain' }} />
+              <img src={badgeData} width={190} height={190} style={{ objectFit: 'contain' }} />
             )}
             <div style={{ marginTop: 24, fontSize: 34, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: INDIGO }}>
               Certificate of Achievement

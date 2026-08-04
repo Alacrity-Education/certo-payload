@@ -29,6 +29,8 @@ export interface CredentialView {
     imageUrl: string | null
     url: string | null
     email: string | null
+    /** LinkedIn numeric organization id (from LINKEDIN_ORG_ID), if configured. */
+    linkedinOrgId: string | null
   }
 
   recipient: {

@@ -35,7 +35,8 @@ export async function sendCredentialEmail(
   const credentialUrl = `${frontendUrl}/credentials/${credentialDoc.uid}`
   const achievementName = credentialDoc.name
 
-  const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(achievementName)}&organizationId=53115782&certUrl=${encodeURIComponent(credentialUrl)}`
+  const linkedInOrgId = process.env.LINKEDIN_ORG_ID || '53115782'
+  const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(achievementName)}&organizationId=${encodeURIComponent(linkedInOrgId)}&certUrl=${encodeURIComponent(credentialUrl)}&certId=${encodeURIComponent(String(credentialDoc.uid ?? credentialDoc.id))}`
 
   const subject = `You've received a new credential: ${achievementName}`
 
