@@ -66,7 +66,7 @@ export async function buildCredentialView(doc: Credential): Promise<CredentialVi
       imageUrl: mediaUrl(issuer?.image),
       url: issuer?.url ?? null,
       email: issuer?.email ?? null,
-      linkedinOrgId: process.env.LINKEDIN_ORG_ID || null,
+      linkedinOrgId: process.env.LINKEDIN_ORG_ID || '86409175',
     },
     recipient: {
       name: recipient?.name ?? 'Unknown recipient',
