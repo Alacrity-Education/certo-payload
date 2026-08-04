@@ -41,58 +41,16 @@ export async function sendCredentialEmail(
 
   const text = `Congratulations! You have been awarded the "${achievementName}" credential.
 
-View your credential at: ${credentialUrl}
+View your credential:
+${credentialUrl}
 
-Follow our LinkedIn guide to add this credential to your LinkedIn profile: ${frontendUrl}/linkedin
+Add it to your LinkedIn profile:
+${linkedInUrl}
 
-If you need any support or have any question please contact us at ${supportEmail}
+If you need any support or have any questions, contact us at ${supportEmail}.
 
 Thank you,
 The Alacrity OpenBadges Team`
 
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>You've Received a New Credential: ${achievementName}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#f4f4f7;font-family:system-ui,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f7;">
-    <tr>
-      <td align="center" style="padding:20px;">
-        <table style="width:100%;max-width:600px;background:#fff;border-radius:8px;box-shadow:0 4px 8px rgba(0,0,0,.1);">
-          <tr>
-            <td style="background:#2d3748;padding:24px;text-align:center;border-radius:8px 8px 0 0;">
-              <h1 style="margin:0;font-size:24px;color:#fff;font-weight:bold;">Alacrity OpenBadges</h1>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:32px;">
-              <h2 style="margin-top:0;color:#2d3748;">Congratulations!</h2>
-              <p style="color:#4a5568;line-height:1.6;">You have been awarded the "<strong>${achievementName}</strong>" credential.</p>
-              <p style="text-align:center;margin:32px 0 16px;">
-                <a href="${credentialUrl}" style="padding:12px 24px;background:#3182ce;color:#fff;text-decoration:none;font-weight:bold;border-radius:6px;">View Your Credential</a>
-              </p>
-              <p style="text-align:center;margin:0 0 32px;">
-                <a href="${linkedInUrl}" style="padding:12px 24px;background:#0077b5;color:#fff;text-decoration:none;font-weight:bold;border-radius:6px;">Add to LinkedIn</a>
-              </p>
-              <div style="margin:24px 0;padding:16px;background:#fef9c3;border-radius:6px;text-align:center;color:#92400e;">
-                For support, contact <a href="mailto:${supportEmail}" style="color:#92400e;">${supportEmail}</a>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:24px;text-align:center;background:#edf2f7;border-radius:0 0 8px 8px;">
-              <p style="margin:0;font-size:12px;color:#718096;">You received this email because you were issued a credential through Alacrity OpenBadges.</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`
-
-  await payload.sendEmail({ to: recipient.email as string, subject, text, html })
+  await payload.sendEmail({ to: recipient.email as string, subject, text })
 }
