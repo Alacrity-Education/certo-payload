@@ -205,10 +205,10 @@ export function AirboxBootcampPrint({ view }: { view: CredentialView }) {
                   <div style={footValue}>{view.expirationDateLabel}</div>
                 </div>
               )}
-              <div>
+              {/* <div>
                 <div style={footLabel}>Status</div>
                 <div style={{ ...footValue, textTransform: 'uppercase' }}>{view.statusLabel}</div>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
