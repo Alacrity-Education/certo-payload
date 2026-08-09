@@ -64,7 +64,7 @@ export function ModernPage({ view }: { view: CredentialView }) {
             </h1>
 
             {achievement.description && (
-              <p className="mt-4 whitespace-pre-line text-center leading-relaxed text-base-content/70">
+              <p className="mt-4 whitespace-pre-line text-center leading-relaxed text-sm text-base-content/70">
                 {achievement.description}
               </p>
             )}
