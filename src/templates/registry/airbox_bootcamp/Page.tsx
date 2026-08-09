@@ -116,7 +116,7 @@ export function ModernPage({ view }: { view: CredentialView }) {
                 <p className="text-center text-xs uppercase tracking-widest text-base-content/50">
                   Criterias proved:
                 </p>
-                <p className="mt-1 whitespace-pre-line text-center leading-relaxed">
+                <p className="mt-1 whitespace-pre-line text-center text-xs leading-relaxed">
                   {achievement.criteriaNarrative}
                 </p>
               </div>
