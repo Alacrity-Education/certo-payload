@@ -150,7 +150,7 @@ export function AirboxBootcampPrint({ view }: { view: CredentialView }) {
               <p
                 style={{
                   marginTop: 26,
-                  fontSize: 13,
+                  fontSize: 9,
                   fontWeight: 600,
                   lineHeight: 1.6,
                   color: INK,
