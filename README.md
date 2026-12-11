@@ -24,7 +24,7 @@ Recipients get a permanent public URL they can share; anyone can verify the sign
 
 ## Prerequisites
 
-- Node.js ≥ 20
+- Node.js 22.23.5+ (or 24.22.3+) — required by Payload 3.96
 - Docker (for Postgres + MailHog)
 
 ---
