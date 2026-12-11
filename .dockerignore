@@ -1,0 +1,26 @@
+# Never send local secrets or build output into the image build context.
+.env
+.env.*
+!.env.example
+*.pem
+
+.git
+.github
+.vscode
+.idea
+.claude
+
+node_modules
+.next
+out
+build
+coverage
+test-results
+playwright-report
+blob-report
+*.tsbuildinfo
+npm-debug.log*
+
+Dockerfile
+docker-compose.yml
+.dockerignore

@@ -86,6 +86,24 @@ npm run generate:key
 
 ---
 
+## Docker image
+
+Every push to `main` builds `ghcr.io/alacrity-education/certo-payload` with GitHub Actions (`.github/workflows/docker-image.yml`). It is tagged `latest` and `sha-<commit>`; `v*` git tags also produce version tags. Pull requests are built but not pushed. After the first push, check that the package's visibility in GitHub's package settings is what you want.
+
+```bash
+docker run -d --name certo -p 3000:3000 \
+  --env-file .env \
+  -v certo-media:/app/media \
+  ghcr.io/alacrity-education/certo-payload:latest
+```
+
+- All configuration is read at runtime; the image contains no secrets.
+- Pending database migrations run automatically when the app starts.
+- `/app/media` holds uploads and the bundled certificate artwork. A named volume is filled with the bundled files on first start. With a bind mount, copy the repo's `media/` folder into it first.
+- **Never run `npm run dev` or `npm run seed` against the production database.** Development mode pushes schema changes directly. Afterwards the production container stops at startup, waiting on an interactive Payload prompt about it.
+
+---
+
 ## Key URLs
 
 | URL | What it does |

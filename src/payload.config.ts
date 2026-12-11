@@ -12,6 +12,7 @@ import { Profiles } from './collections/Profiles'
 import { Achievements } from './collections/Achievements'
 import { Credentials } from './collections/Credentials'
 import { issuerKeyEndpoint } from './endpoints/issuer-key'
+import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -34,6 +35,8 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    // Apply pending migrations on startup when NODE_ENV=production (Docker image).
+    prodMigrations: migrations,
   }),
   email: nodemailerAdapter({
     defaultFromAddress: process.env.SMTP_FROM || 'noreply@alacrity.ro',
