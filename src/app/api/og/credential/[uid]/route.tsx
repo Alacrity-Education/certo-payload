@@ -62,7 +62,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ uid: st
           <div style={{ fontSize: 56, fontWeight: 800, color: '#064e3b', lineHeight: 1.1 }}>
             {achievementName}
           </div>
-          <div style={{ fontSize: 28, color: '#6b7280' }}>
+          <div style={{ display: 'flex', fontSize: 28, color: '#6b7280' }}>
             Issued by {issuerName}
           </div>
         </div>
@@ -81,7 +81,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ uid: st
             fontWeight: 700,
             color: statusColor,
           }}>
-            {statusLabel === 'Valid' ? '✓ ' : ''}
+            {/* Inline SVG: the bundled OG font has no ✓ glyph (renders as tofu). */}
+            {statusLabel === 'Valid' && (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={statusColor} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            )}
             {statusLabel}
           </div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#059669' }}>
