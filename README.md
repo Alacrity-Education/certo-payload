@@ -127,7 +127,7 @@ docker run -d --name certo -p 3000:3000 \
 
 - All configuration is read at runtime; the image contains no secrets.
 - Pending database migrations run automatically when the app starts.
-- `/app/media` holds uploads and the bundled certificate artwork. A named volume is filled with the bundled files on first start. With a bind mount, copy the repo's `media/` folder into it first.
+- `/app/media` holds uploads and the bundled certificate artwork. Docker fills a named volume with the bundled files only when the volume is first created. With a bind mount, or when a release adds artwork (e.g. `media/ecocrafting_*`), copy the repo's `media/` files into it yourself.
 - **Never run `npm run dev` or `npm run seed` against the production database.** Development mode pushes schema changes directly. Afterwards the production container stops at startup, waiting on an interactive Payload prompt about it.
 
 ---

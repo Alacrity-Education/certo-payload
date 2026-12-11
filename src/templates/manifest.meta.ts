@@ -13,6 +13,11 @@ const meta: CredentialTemplateMeta[] = [
     "description": "The original centered card and bordered certificate."
   },
   {
+    "id": "ecocrafting",
+    "name": "EcoCrafting",
+    "description": "Participation certificate for EcoCrafting (Start ONG, Kaufland Romania)."
+  },
+  {
     "id": "modern",
     "name": "Modern",
     "description": "Teal-accented two-column hero and banded certificate."

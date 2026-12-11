@@ -248,7 +248,7 @@ export interface Achievement {
   /**
    * The code-defined layout used to render this achievement's credential page and printed certificate. Templates live in src/templates/registry.
    */
-  template?: ('airboxb' | 'classic' | 'modern') | null;
+  template?: ('airboxb' | 'classic' | 'ecocrafting' | 'modern') | null;
   updatedAt: string;
   createdAt: string;
 }

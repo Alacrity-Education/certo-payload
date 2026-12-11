@@ -2,8 +2,9 @@
 import type { CredentialTemplate } from './types'
 import t0 from './registry/airbox_bootcamp/template'
 import t1 from './registry/classic/template'
-import t2 from './registry/modern/template'
+import t2 from './registry/ecocrafting/template'
+import t3 from './registry/modern/template'
 
-const templates: CredentialTemplate[] = [t0, t1, t2]
+const templates: CredentialTemplate[] = [t0, t1, t2, t3]
 
 export default templates

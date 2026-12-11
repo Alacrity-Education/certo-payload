@@ -13,9 +13,16 @@ import type { CredentialView } from './types'
 export function CredentialActions({
   view,
   className = 'flex justify-center gap-4 flex-wrap no-print',
+  print = 'image',
 }: {
   view: CredentialView
   className?: string
+  /**
+   * 'image': link to the pre-rendered A4 PNG (/api/credentials/:uid/certificate),
+   * which is drawn for the AirBox design. 'browser': open the browser's print
+   * dialog, which prints this template's own Print layout.
+   */
+  print?: 'image' | 'browser'
 }) {
   const { uid } = view
 
@@ -44,10 +51,16 @@ export function CredentialActions({
 
   return (
     <div className={className}>
-      {/* Printable A4 image — reliable across devices (fixes mobile print scaling). */}
-      <a href={`/api/credentials/${uid}/certificate`} target="_blank" rel="noopener noreferrer" className={btn}>
-        Get printed version
-      </a>
+      {print === 'browser' ? (
+        <button type="button" onClick={() => window.print()} className={btn}>
+          Print / Save as PDF
+        </button>
+      ) : (
+        // Printable A4 image — reliable across devices (fixes mobile print scaling).
+        <a href={`/api/credentials/${uid}/certificate`} target="_blank" rel="noopener noreferrer" className={btn}>
+          Get printed version
+        </a>
+      )}
       <CopyLinkButton />
       <a href={`/credentials/${uid}/verify`} className={btn}>
         Verify
