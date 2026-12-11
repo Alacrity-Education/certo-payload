@@ -18,7 +18,7 @@ export function EcoCraftingPage({ view }: { view: CredentialView }) {
           <CredentialActions
             view={view}
             print="browser"
-            className="flex flex-wrap justify-center gap-2 no-print"
+            className="eco-actions__grid no-print"
           />
         }
       />

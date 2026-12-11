@@ -7,7 +7,7 @@ import { ASSETS } from './styles'
  * everything else is the fixed programme attribution (Start ONG / Kaufland
  * Romania / Act for Tomorrow).
  *
- * `actions` is rendered inside the layout (web page only).
+ * `actions` (web page only) sits under the text, above the footer row.
  */
 export function Certificate({
   view,
@@ -48,13 +48,6 @@ export function Certificate({
       <main className="eco-body">
         <div className="eco-col-art">
           <img className="eco-art" src={ASSETS.artwork} alt="" width={1400} height={1505} />
-          <div className="eco-org">
-            <img src={issuer.imageUrl ?? ASSETS.alacrity} alt="" width={220} height={245} />
-            <div>
-              <p className="eco-org__k">Issued by</p>
-              <p className="eco-org__n">{issuer.name}</p>
-            </div>
-          </div>
         </div>
 
         <div className="eco-col-main">
@@ -75,37 +68,44 @@ export function Certificate({
             </p>
           )}
 
-          <div className="eco-foot">
-            <div className="eco-sig">
-              <p className="eco-sig__value">{view.issuanceDateLabel}</p>
-              <span className="eco-sig__line" />
-              <p className="eco-sig__label">DATE OF ISSUE</p>
+          {actions && (
+            <nav className="eco-actions" aria-label="Actions">
+              {actions}
+            </nav>
+          )}
+        </div>
+
+        {/* Footer band: issuer, date of issue and verification on one line */}
+        <div className="eco-foot">
+          <div className="eco-org">
+            <img src={issuer.imageUrl ?? ASSETS.alacrity} alt="" width={220} height={245} />
+            <div>
+              <p className="eco-org__k">Issued by</p>
+              <p className="eco-org__n">{issuer.name}</p>
             </div>
-            <div className="eco-qr">
-              {view.qrDataUrl && (
-                <div className="eco-qr__box">
-                  <img src={view.qrDataUrl} alt="Verify this credential" />
-                </div>
-              )}
-              <div className="eco-qr__info">
-                <p className="eco-qr__k">Scan to verify</p>
-                <span className="eco-status" data-state={state}>
-                  <span className="eco-status__dot" aria-hidden="true" />
-                  {view.statusLabel}
-                </span>
-                <p className="eco-qr__id" title="Credential ID">
-                  ID {shortId}
-                </p>
+          </div>
+          <div className="eco-sig">
+            <p className="eco-sig__label">Date of issue</p>
+            <p className="eco-sig__value">{view.issuanceDateLabel}</p>
+          </div>
+          <div className="eco-qr">
+            {view.qrDataUrl && (
+              <div className="eco-qr__box">
+                <img src={view.qrDataUrl} alt="Verify this credential" />
               </div>
+            )}
+            <div className="eco-qr__info">
+              <p className="eco-qr__k">Scan to verify</p>
+              <span className="eco-status" data-state={state}>
+                <span className="eco-status__dot" aria-hidden="true" />
+                {view.statusLabel}
+              </span>
+              <p className="eco-qr__id" title="Credential ID">
+                ID {shortId}
+              </p>
             </div>
           </div>
         </div>
-
-        {actions && (
-          <nav className="eco-actions" aria-label="Actions">
-            {actions}
-          </nav>
-        )}
 
         <p className="eco-fineprint">
           Start ONG is the simplest community funding tool, launched by Kaufland Romania and
