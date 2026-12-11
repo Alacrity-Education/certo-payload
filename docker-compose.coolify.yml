@@ -21,7 +21,8 @@ services:
       # resource, use its internal URL and turn on "Connect to Predefined Network"
       # for this resource (or use the database's public URL).
       - DATABASE_URL=${DATABASE_URL:?}
-      - PAYLOAD_SECRET=${SERVICE_PASSWORD_64_PAYLOAD}
+      # Signs login sessions. Coolify generates one unless PAYLOAD_SECRET is set.
+      - PAYLOAD_SECRET=${PAYLOAD_SECRET:-${SERVICE_PASSWORD_64_PAYLOAD}}
       # Signs every credential. Keep it secret, and keep it: credentials already
       # issued only verify against the key that signed them.
       - ED25519_PRIVATE_KEY_PKCS8=${ED25519_PRIVATE_KEY_PKCS8:?}
@@ -51,4 +52,9 @@ services:
       start_period: 120s
 
 volumes:
+  # badge.alacrity.ro keeps the uploads volume of its earlier Nixpacks
+  # deployment, so the volume is referenced by its Docker name. For a new
+  # installation, delete the two lines below and Coolify creates the volume.
   certo-media:
+    external: true
+    name: kgjyvgfmvhev86w54y0bs3w3-badges-data

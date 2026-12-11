@@ -29,7 +29,9 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 
-RUN addgroup --system --gid 1001 nodejs \
+# su-exec lets the entrypoint drop from root to the nextjs user.
+RUN apk add --no-cache su-exec \
+ && addgroup --system --gid 1001 nodejs \
  && adduser --system --uid 1001 nextjs
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
@@ -42,9 +44,11 @@ RUN chmod 755 /app/docker-entrypoint.sh \
  && mkdir -p /app/media \
  && chown nextjs:nodejs /app/media
 
-USER nextjs
 EXPOSE 3000
 
-# Pending database migrations are applied on startup (prodMigrations in payload.config.ts).
+# The entrypoint starts as root to prepare /app/media (sync the artwork, fix the
+# ownership of volumes written by earlier root containers), then runs CMD as the
+# unprivileged nextjs user. Pending database migrations are applied on startup
+# (prodMigrations in payload.config.ts).
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["node", "server.js"]
