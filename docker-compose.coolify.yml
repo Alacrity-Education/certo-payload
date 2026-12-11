@@ -1,0 +1,54 @@
+# Certo on Coolify. Create a "Docker Compose" resource from this file; the
+# README section "Deploying on Coolify" walks through it. The database is your
+# own PostgreSQL; pending migrations are applied when the app starts.
+#
+# Coolify generates the SERVICE_* values once and keeps them. Variables written
+# as ${NAME:?} are required: Coolify will not deploy until they are filled in.
+
+services:
+  certo:
+    image: ghcr.io/alacrity-education/certo-payload:${CERTO_IMAGE_TAG:-latest}
+    # Fetch the newest image for the tag on every deploy (the tag is mutable).
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      # Route this service's domain to the app's port 3000.
+      - SERVICE_URL_CERTO_3000
+      # The public https:// address, without a trailing slash. It is written into
+      # every credential you issue, so set it to the final domain and keep it.
+      - PUBLIC_URL=${PUBLIC_URL:?}
+      # postgresql://user:password@host:5432/database. For a Coolify PostgreSQL
+      # resource, use its internal URL and turn on "Connect to Predefined Network"
+      # for this resource (or use the database's public URL).
+      - DATABASE_URL=${DATABASE_URL:?}
+      - PAYLOAD_SECRET=${SERVICE_PASSWORD_64_PAYLOAD}
+      # Signs every credential. Keep it secret, and keep it: credentials already
+      # issued only verify against the key that signed them.
+      - ED25519_PRIVATE_KEY_PKCS8=${ED25519_PRIVATE_KEY_PKCS8:?}
+      # Email to recipients (port 465 uses TLS, anything else STARTTLS).
+      - SMTP_HOST=${SMTP_HOST:?}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM=${SMTP_FROM:?}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME:-Alacrity OpenBadges}
+      - LINKEDIN_ORG_ID=${LINKEDIN_ORG_ID:-86409175}
+      # Staff sign-in with Authentik; leave AUTHENTIK_URL empty to turn it off.
+      - AUTHENTIK_URL=${AUTHENTIK_URL}
+      - AUTHENTIK_CLIENT_ID=${AUTHENTIK_CLIENT_ID}
+      - AUTHENTIK_CLIENT_SECRET=${AUTHENTIK_CLIENT_SECRET}
+      - AUTHENTIK_ADMIN_GROUP=${AUTHENTIK_ADMIN_GROUP:-certo-admins}
+      - AUTHENTIK_ISSUER_GROUP=${AUTHENTIK_ISSUER_GROUP:-certo-issuers}
+      - AUTHENTIK_ISSUER_PROFILE_ID=${AUTHENTIK_ISSUER_PROFILE_ID}
+    volumes:
+      # Uploads, plus the template artwork the image copies in on every start.
+      - certo-media:/app/media
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/users/me"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+volumes:
+  certo-media:

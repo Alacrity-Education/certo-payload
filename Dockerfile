@@ -34,11 +34,17 @@ RUN addgroup --system --gid 1001 nodejs \
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Bundled template artwork; Payload also stores uploads here (mount a volume on /app/media).
-COPY --from=builder --chown=nextjs:nodejs /app/media ./media
+# Bundled template artwork. The entrypoint copies it into /app/media on every
+# start; /app/media also holds uploads (mount a volume there).
+COPY --from=builder --chown=nextjs:nodejs /app/media ./media-bundled
+COPY docker/entrypoint.sh /app/docker-entrypoint.sh
+RUN chmod 755 /app/docker-entrypoint.sh \
+ && mkdir -p /app/media \
+ && chown nextjs:nodejs /app/media
 
 USER nextjs
 EXPOSE 3000
 
 # Pending database migrations are applied on startup (prodMigrations in payload.config.ts).
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["node", "server.js"]
