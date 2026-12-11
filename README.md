@@ -78,11 +78,39 @@ Open `http://localhost:3000/admin` — create your first Payload admin user on f
 | `SMTP_FROM` | `noreply@certo.local` | Sender address |
 | `SMTP_FROM_NAME` | `Certo` | Sender display name |
 | `ED25519_PRIVATE_KEY_PKCS8` | `LS0tLS1CRU...` | Base64-encoded PKCS8 DER. **Keep secret.** |
+| `AUTHENTIK_URL` | `https://auth.example.com/application/o/certo/` | Authentik provider's *OpenID Configuration Issuer*. Leave empty to disable Authentik sign-in. |
+| `AUTHENTIK_CLIENT_ID` / `AUTHENTIK_CLIENT_SECRET` | | From the Authentik provider. **Keep the secret secret.** |
+| `AUTHENTIK_ADMIN_GROUP` | `certo-admins` | Authentik group whose members become Certo admins (this is the default). |
+| `AUTHENTIK_ISSUER_GROUP` | `certo-issuers` | Authentik group whose members become issuers (this is the default). |
+| `AUTHENTIK_ISSUER_PROFILE_ID` | `1` | ID of the organisation issuer Profile that new Authentik staff issue as. |
 
 Generate a key:
 ```bash
 npm run generate:key
 ```
+
+---
+
+## Sign in with Authentik (staff)
+
+Admins and issuers can sign in with [Authentik](https://goauthentik.io) (OpenID Connect). Recipients never sign in; they get their credentials by email and public link.
+
+**In Authentik**
+
+1. *Applications → Create with provider*, type **OAuth2/OpenID Provider**, client type **Confidential**.
+2. Redirect URI (strict): `<PUBLIC_URL>/api/auth/authentik/callback`, e.g. `https://certo.example.com/api/auth/authentik/callback`.
+3. **Grant types: make sure "Authorization code" is enabled.** With no grant type allowed, sign-in fails with `invalid_request` (Authentik logs "Invalid grant_type for provider").
+4. Keep the default scopes (`openid`, `email`, `profile`). The `profile` scope carries the user's groups.
+5. Create the groups `certo-admins` and `certo-issuers` (or your own names, see the env vars) and add staff to them.
+6. Copy the provider's *OpenID Configuration Issuer*, client ID and client secret into the `AUTHENTIK_*` env vars.
+
+**How it behaves**
+
+- On every sign-in the Certo role is set from the groups: `certo-admins` → Admin, `certo-issuers` → Issuer. Anyone in neither group is refused.
+- First sign-in creates the account, or takes over an existing Certo account with the same email. New Admins/Issuers are added to the issuer Profile in `AUTHENTIK_ISSUER_PROFILE_ID`, so everyone issues as the organisation. A Profile can be shared by many accounts (*Profiles → Login accounts*).
+- Accounts that have signed in with Authentik can no longer use password login (or password reset). Accounts created by hand keep password login. Keep one local admin as a break-glass account, with an email that does **not** exist in Authentik.
+- Removing someone from the groups takes effect at their next sign-in attempt: they are refused, demoted to Recipient and their open sessions end. A session they already have stays valid until it expires (2 hours by default). To cut access immediately, change their role in Certo too.
+- Logging out of Certo does not log out of Authentik.
 
 ---
 

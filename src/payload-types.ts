@@ -124,7 +124,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * User accounts for logging in to the admin panel and dashboard. Roles: "Admin" can manage all data; "Issuer" can create achievements and issue credentials; "Recipient" is a credential holder. After creating a user, go to Profiles → Add New to create their issuer profile and link it back here.
+ * User accounts for logging in to the admin panel and dashboard. Roles: "Admin" can manage all data; "Issuer" can create achievements and issue credentials; "Recipient" is a credential holder. Staff who sign in with Authentik get an account automatically, with their role synced from their Authentik groups on every sign-in. Accounts created here by hand use password login.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -139,6 +139,10 @@ export interface User {
    * The Profile linked to this account. For issuers, the profile must have "Is issuer" enabled. You can also set this from the Profile side (Profiles → Login account tab).
    */
   profile?: (number | null) | Profile;
+  /**
+   * Set automatically when this person first signs in with Authentik. Accounts with an Authentik ID cannot use password login.
+   */
+  authentikSub?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -192,9 +196,9 @@ export interface Profile {
    */
   isRecipient?: boolean | null;
   /**
-   * The user account that owns this profile. Must be set for an issuer to access the dashboard. Create the user first (Users → Add New → set role to "Issuer"), then link here.
+   * The user accounts that issue as this profile. At least one must be set for an issuer to use the dashboard. Staff signing in with Authentik are added automatically to the profile configured in AUTHENTIK_ISSUER_PROFILE_ID.
    */
-  user?: (number | null) | User;
+  user?: (number | User)[] | null;
   /**
    * Auto-generated when "Is issuer" is enabled. Embedded in every credential this issuer signs. Do not edit manually.
    */
@@ -389,6 +393,7 @@ export interface PayloadMigration {
 export interface UsersSelect<T extends boolean = true> {
   role?: T;
   profile?: T;
+  authentikSub?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

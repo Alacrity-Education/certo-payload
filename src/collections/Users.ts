@@ -1,18 +1,38 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 import type { User } from '../payload-types'
 
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
-    defaultColumns: ['email', 'role', 'createdAt'],
+    defaultColumns: ['email', 'role', 'authentikSub', 'createdAt'],
     description:
       'User accounts for logging in to the admin panel and dashboard. ' +
       'Roles: "Admin" can manage all data; "Issuer" can create achievements and issue credentials; ' +
       '"Recipient" is a credential holder. ' +
-      'After creating a user, go to Profiles → Add New to create their issuer profile and link it back here.',
+      'Staff who sign in with Authentik get an account automatically, with their role synced from ' +
+      'their Authentik groups on every sign-in. Accounts created here by hand use password login.',
   },
   auth: true,
+  hooks: {
+    // Runs for password login and for the auto-login after a password reset.
+    // Authentik-managed accounts must sign in through Authentik so that their
+    // role always reflects current Authentik group membership; password login
+    // stays available only for local (break-glass) accounts.
+    beforeLogin: [
+      ({ user }) => {
+        if ((user as User).authentikSub) {
+          throw new APIError(
+            'This account signs in with Authentik. Use "Sign in with Authentik" instead.',
+            403,
+            undefined,
+            true,
+          )
+        }
+        return user
+      },
+    ],
+  },
   access: {
     create: ({ req }) => {
       const user = req.user as User | null
@@ -64,6 +84,25 @@ export const Users: CollectionConfig = {
           'The Profile linked to this account. ' +
           'For issuers, the profile must have "Is issuer" enabled. ' +
           'You can also set this from the Profile side (Profiles → Login account tab).',
+      },
+    },
+    {
+      name: 'authentikSub',
+      label: 'Authentik ID',
+      type: 'text',
+      unique: true,
+      index: true,
+      // Set only by the Authentik sign-in callback (which uses overrideAccess).
+      access: {
+        create: () => false,
+        update: () => false,
+      },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description:
+          'Set automatically when this person first signs in with Authentik. ' +
+          'Accounts with an Authentik ID cannot use password login.',
       },
     },
   ],

@@ -127,22 +127,24 @@ export const Profiles: CollectionConfig = {
           ],
         },
         {
-          label: 'Login account',
+          label: 'Login accounts',
           description:
-            'Link this profile to a user account so the person can log in to the dashboard. ' +
-            'First create the user under the Users collection with the appropriate role, ' +
-            'then select them here.',
+            'Link this profile to the user accounts that act on its behalf. ' +
+            'An issuer (organisation) profile can be shared by several staff accounts: ' +
+            'each of them issues credentials as this profile.',
           fields: [
             {
               name: 'user',
+              label: 'Login accounts',
               type: 'relationship',
               relationTo: 'users',
-              hasMany: false,
+              hasMany: true,
               admin: {
                 description:
-                  'The user account that owns this profile. ' +
-                  'Must be set for an issuer to access the dashboard. ' +
-                  'Create the user first (Users → Add New → set role to "Issuer"), then link here.',
+                  'The user accounts that issue as this profile. ' +
+                  'At least one must be set for an issuer to use the dashboard. ' +
+                  'Staff signing in with Authentik are added automatically to the profile ' +
+                  'configured in AUTHENTIK_ISSUER_PROFILE_ID.',
               },
             },
           ],

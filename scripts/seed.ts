@@ -122,7 +122,7 @@ async function seed() {
         url: 'https://acme.example.com',
         isIssuer: true,
         isRecipient: false,
-        user: issuerUser.id,
+        user: [issuerUser.id],
       },
     })
     done('Acme University (issuer profile)', issuerProfile.id)
@@ -146,7 +146,7 @@ async function seed() {
         email: 'alice@example.com',
         isRecipient: true,
         isIssuer: false,
-        user: recipientUser.id,
+        user: [recipientUser.id],
       },
     })
     done('Alice Smith (recipient profile)', recipientProfile.id)
