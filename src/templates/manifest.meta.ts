@@ -21,6 +21,11 @@ const meta: CredentialTemplateMeta[] = [
     "id": "modern",
     "name": "Modern",
     "description": "Teal-accented two-column hero and banded certificate."
+  },
+  {
+    "id": "volunteer",
+    "name": "Volunteer",
+    "description": "Alacrity Education certificate of volunteering, for any volunteer programme."
   }
 ]
 

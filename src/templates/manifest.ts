@@ -4,7 +4,8 @@ import t0 from './registry/airbox_bootcamp/template'
 import t1 from './registry/classic/template'
 import t2 from './registry/ecocrafting/template'
 import t3 from './registry/modern/template'
+import t4 from './registry/volunteer/template'
 
-const templates: CredentialTemplate[] = [t0, t1, t2, t3]
+const templates: CredentialTemplate[] = [t0, t1, t2, t3, t4]
 
 export default templates
