@@ -2,7 +2,7 @@ import React from 'react'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { requireAuth } from '@/lib/auth-utils'
-import type { Profile, Achievement, Credential } from '@/payload-types'
+import type { Profile, Achievement, Credential, User } from '@/payload-types'
 import type { Where } from 'payload'
 import { CredentialTable, type CredentialRow } from '@/components/dashboard/CredentialTable'
 
@@ -51,6 +51,7 @@ export default async function CredentialsPage({
     const achievement = c.achievement as Achievement
     const issuer = c.issuer as Profile
     const recipient = c.recipient as Profile
+    const issuedBy = c.issuedBy as User | null | undefined
     return {
       id: c.id,
       uid: c.uid ?? null,
@@ -58,6 +59,8 @@ export default async function CredentialsPage({
       achievement: { id: achievement.id, name: achievement.name },
       issuer: { id: issuer.id, name: issuer.name },
       recipient: { id: recipient.id, name: recipient.name, email: recipient.email },
+      // Only staff see who issued what.
+      issuedBy: isIssuer && issuedBy && typeof issuedBy === 'object' ? issuedBy.email : null,
       issuanceDate: c.issuanceDate,
       expirationDate: c.expirationDate ?? null,
       revoked: c.revoked ?? false,

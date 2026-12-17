@@ -270,6 +270,10 @@ export interface Credential {
   issuer: number | Profile;
   recipient: number | Profile;
   /**
+   * The account that issued this credential, recorded automatically. Empty for credentials issued before this was tracked.
+   */
+  issuedBy?: (number | null) | User;
+  /**
    * Optional DID or URL override for credentialSubject.id
    */
   recipientDid?: string | null;
@@ -484,6 +488,7 @@ export interface CredentialsSelect<T extends boolean = true> {
   revokedAt?: T;
   issuer?: T;
   recipient?: T;
+  issuedBy?: T;
   recipientDid?: T;
   achievement?: T;
   verifiableCredential?: T;

@@ -1,14 +1,36 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 import type { User } from '../payload-types'
 import { buildAndSignCredential } from '../lib/credentials/signing'
 import { sendCredentialEmail } from '../lib/email/credential-issuance'
 import { getCredentialByUid, verifyCredentialByUid, revokeCredential, resendCredentialEmail } from '../endpoints/credential-uid'
 
+/** Who issued a credential is internal: staff see it, the public API does not. */
+/**
+ * Set once at issuance. Edits keep the stored values: the signed credential
+ * covers them, and issuedBy is the audit trail of who issued it.
+ */
+const IMMUTABLE_FIELDS = [
+  'verifiableCredential',
+  'proof',
+  'jws',
+  'uid',
+  'issuanceDate',
+  'issuer',
+  'recipient',
+  'achievement',
+  'issuedBy',
+] as const
+
+const staffOnly: FieldAccess = ({ req }) => {
+  const role = (req.user as User | null)?.role
+  return role === 'admin' || role === 'issuer'
+}
+
 export const Credentials: CollectionConfig = {
   slug: 'credentials',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'issuer', 'recipient', 'issuanceDate', 'revoked'],
+    defaultColumns: ['name', 'recipient', 'issuedBy', 'issuanceDate', 'revoked'],
   },
   endpoints: [getCredentialByUid, verifyCredentialByUid, revokeCredential, resendCredentialEmail],
   access: {
@@ -25,7 +47,7 @@ export const Credentials: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      async ({ data, operation, req }) => {
+      async ({ data, operation, originalDoc, req }) => {
         // Allow internal signing flow to bypass immutability guard
         if (req.context?.internal) return data
 
@@ -36,6 +58,8 @@ export const Credentials: CollectionConfig = {
           if (!data.issuanceDate) {
             data.issuanceDate = new Date().toISOString()
           }
+          // Always the signed-in account; a value sent by the client is ignored.
+          data.issuedBy = req.user?.collection === 'users' ? req.user.id : null
           if (!data.name && data.achievement) {
             const achievement = await req.payload.findByID({
               collection: 'achievements',
@@ -46,16 +70,10 @@ export const Credentials: CollectionConfig = {
           }
         }
 
-        if (operation === 'update') {
-          // Strip immutable fields on external updates
-          delete data.verifiableCredential
-          delete data.proof
-          delete data.jws
-          delete data.uid
-          delete data.issuanceDate
-          delete data.issuer
-          delete data.recipient
-          delete data.achievement
+        if (operation === 'update' && originalDoc) {
+          // Put back the stored values. (Deleting them from data instead made
+          // every edit fail validation, as the required fields went missing.)
+          for (const field of IMMUTABLE_FIELDS) data[field] = originalDoc[field]
         }
 
         return data
@@ -165,6 +183,25 @@ export const Credentials: CollectionConfig = {
       type: 'relationship',
       relationTo: 'profiles',
       required: true,
+    },
+    {
+      name: 'issuedBy',
+      label: 'Issued by',
+      type: 'relationship',
+      relationTo: 'users',
+      // Set by the beforeChange hook from the signed-in account; never editable.
+      access: {
+        read: staffOnly,
+        create: () => false,
+        update: () => false,
+      },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description:
+          'The account that issued this credential, recorded automatically. ' +
+          'Empty for credentials issued before this was tracked.',
+      },
     },
     {
       name: 'recipientDid',

@@ -66,6 +66,8 @@ export async function POST(req: NextRequest) {
 
       const credential = await payload.create({
         collection: 'credentials',
+        // Records the signed-in account as issuedBy (see the Credentials hooks).
+        user: typedUser,
         draft: false,
         data: {
           name: achievement.name,

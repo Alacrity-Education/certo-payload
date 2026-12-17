@@ -4,6 +4,7 @@ import * as migration_20260718_171120 from './20260718_171120';
 import * as migration_20261211_212115 from './20261211_212115';
 import * as migration_20261211_215537 from './20261211_215537';
 import * as migration_20261211_221451 from './20261211_221451';
+import * as migration_20261212_000123_add_credential_issued_by from './20261212_000123_add_credential_issued_by';
 
 export const migrations = [
   {
@@ -35,5 +36,10 @@ export const migrations = [
     up: migration_20261211_221451.up,
     down: migration_20261211_221451.down,
     name: '20261211_221451',
+  },
+  {
+    up: migration_20261212_000123_add_credential_issued_by.up,
+    down: migration_20261212_000123_add_credential_issued_by.down,
+    name: '20261212_000123_add_credential_issued_by'
   },
 ];

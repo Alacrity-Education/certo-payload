@@ -8,6 +8,8 @@ export interface CredentialRow {
   achievement: { id: number; name: string }
   issuer: { id: number; name: string }
   recipient: { id: number; name: string; email: string }
+  /** Email of the account that issued it; null if not recorded or not visible to this user. */
+  issuedBy: string | null
   issuanceDate: string
   expirationDate: string | null
   revoked: boolean
@@ -20,7 +22,7 @@ interface Props {
   defaultRecipientEmail?: string
 }
 
-type SortField = 'name' | 'recipient' | 'issuanceDate' | 'status'
+type SortField = 'name' | 'recipient' | 'issuedBy' | 'issuanceDate' | 'status'
 type StatusFilter = 'all' | 'valid' | 'revoked' | 'expired'
 
 function getStatus(c: CredentialRow): 'valid' | 'revoked' | 'expired' {
@@ -44,6 +46,7 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
   const [search, setSearch] = useState(defaultRecipientEmail)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [achievementFilter, setAchievementFilter] = useState<string>('all')
+  const [issuerFilter, setIssuerFilter] = useState<string>('all')
   const [sortField, setSortField] = useState<SortField>('issuanceDate')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -58,26 +61,35 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
   }, [initial])
 
+  const issuers = useMemo(
+    () => Array.from(new Set(initial.flatMap(c => (c.issuedBy ? [c.issuedBy] : [])))).sort(),
+    [initial],
+  )
+  const hasUnrecorded = useMemo(() => initial.some(c => !c.issuedBy), [initial])
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
     return rows
       .filter(c => {
         if (q && !c.name.toLowerCase().includes(q) &&
             !c.recipient.name.toLowerCase().includes(q) &&
-            !c.recipient.email.toLowerCase().includes(q)) return false
+            !c.recipient.email.toLowerCase().includes(q) &&
+            !(c.issuedBy ?? '').toLowerCase().includes(q)) return false
         if (statusFilter !== 'all' && getStatus(c) !== statusFilter) return false
         if (achievementFilter !== 'all' && String(c.achievement.id) !== achievementFilter) return false
+        if (issuerFilter === 'unrecorded' ? c.issuedBy : issuerFilter !== 'all' && c.issuedBy !== issuerFilter) return false
         return true
       })
       .sort((a, b) => {
         let cmp = 0
         if (sortField === 'name') cmp = a.name.localeCompare(b.name)
         else if (sortField === 'recipient') cmp = a.recipient.name.localeCompare(b.recipient.name)
+        else if (sortField === 'issuedBy') cmp = (a.issuedBy ?? '').localeCompare(b.issuedBy ?? '')
         else if (sortField === 'issuanceDate') cmp = a.issuanceDate.localeCompare(b.issuanceDate)
         else if (sortField === 'status') cmp = getStatus(a).localeCompare(getStatus(b))
         return sortDir === 'asc' ? cmp : -cmp
       })
-  }, [rows, search, statusFilter, achievementFilter, sortField, sortDir])
+  }, [rows, search, statusFilter, achievementFilter, issuerFilter, sortField, sortDir])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -123,7 +135,7 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
     for (const id of Array.from(selected)) await doRevoke(id)
   }
 
-  const SortIcon = ({ field }: { field: SortField }) =>
+  const sortIcon = (field: SortField) =>
     sortField === field ? <span className="ml-1">{sortDir === 'asc' ? '↑' : '↓'}</span> : <span className="ml-1 opacity-20">↕</span>
 
   return (
@@ -134,13 +146,13 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
           <input
             type="search"
             className="input input-bordered input-sm"
-            placeholder="Search name, email…"
+            placeholder={isIssuer ? 'Search name, email, issuer…' : 'Search name, email…'}
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </label>
         <select
-          className="select select-bordered select-sm"
+          className="select select-bordered select-sm w-auto"
           value={statusFilter}
           onChange={e => { setStatusFilter(e.target.value as StatusFilter); setPage(1) }}
         >
@@ -150,13 +162,24 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
           <option value="expired">Expired</option>
         </select>
         <select
-          className="select select-bordered select-sm"
+          className="select select-bordered select-sm w-auto"
           value={achievementFilter}
           onChange={e => { setAchievementFilter(e.target.value); setPage(1) }}
         >
           <option value="all">All achievements</option>
           {achievements.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
+        {isIssuer && (
+          <select
+            className="select select-bordered select-sm w-auto"
+            value={issuerFilter}
+            onChange={e => { setIssuerFilter(e.target.value); setPage(1) }}
+          >
+            <option value="all">Issued by anyone</option>
+            {issuers.map(email => <option key={email} value={email}>{email}</option>)}
+            {hasUnrecorded && <option value="unrecorded">Not recorded</option>}
+          </select>
+        )}
         {selected.size > 0 && isIssuer && (
           <button onClick={bulkRevoke} className="btn btn-error btn-sm">
             Revoke {selected.size} selected
@@ -178,16 +201,21 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
                 </th>
               )}
               <th className="cursor-pointer select-none" onClick={() => toggleSort('name')}>
-                Achievement <SortIcon field="name" />
+                Achievement {sortIcon('name')}
               </th>
               <th className="cursor-pointer select-none" onClick={() => toggleSort('recipient')}>
-                Recipient <SortIcon field="recipient" />
+                Recipient {sortIcon('recipient')}
               </th>
+              {isIssuer && (
+                <th className="cursor-pointer select-none" onClick={() => toggleSort('issuedBy')}>
+                  Issued by {sortIcon('issuedBy')}
+                </th>
+              )}
               <th className="cursor-pointer select-none" onClick={() => toggleSort('issuanceDate')}>
-                Issued <SortIcon field="issuanceDate" />
+                Issued {sortIcon('issuanceDate')}
               </th>
               <th className="cursor-pointer select-none" onClick={() => toggleSort('status')}>
-                Status <SortIcon field="status" />
+                Status {sortIcon('status')}
               </th>
               {isIssuer && <th>Email</th>}
               <th className="text-right">Actions</th>
@@ -195,7 +223,7 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
           </thead>
           <tbody>
             {paginated.length === 0 && (
-              <tr><td colSpan={isIssuer ? 7 : 5} className="text-center py-12 text-base-content/40">No credentials match your filters</td></tr>
+              <tr><td colSpan={isIssuer ? 8 : 5} className="text-center py-12 text-base-content/40">No credentials match your filters</td></tr>
             )}
             {paginated.map(c => {
               const status = getStatus(c)
@@ -219,6 +247,23 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
                         {c.recipient.email}
                       </button>
                     </td>
+                    {isIssuer && (
+                      <td>
+                        {c.issuedBy ? (
+                          <button
+                            className="link link-hover text-left"
+                            title={`Show credentials issued by ${c.issuedBy}`}
+                            onClick={() => { setIssuerFilter(c.issuedBy!); setPage(1) }}
+                          >
+                            {c.issuedBy}
+                          </button>
+                        ) : (
+                          <span className="text-base-content/40" title="Issued before the issuing account was recorded">
+                            Not recorded
+                          </span>
+                        )}
+                      </td>
+                    )}
                     <td className="text-base-content/60 whitespace-nowrap">{fmt(c.issuanceDate)}</td>
                     <td><span className={`badge badge-sm ${STATUS_BADGE[status]}`}>{status}</span></td>
                     {isIssuer && (
@@ -245,7 +290,7 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
                     </td>
                   </tr>
                   {errors[c.id] && (
-                    <tr><td colSpan={isIssuer ? 7 : 5} className="pt-0 pb-1">
+                    <tr><td colSpan={isIssuer ? 8 : 5} className="pt-0 pb-1">
                       <span className="text-error text-xs pl-4">{errors[c.id]}</span>
                     </td></tr>
                   )}
