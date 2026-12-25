@@ -1,4 +1,5 @@
 import React from 'react'
+import Link from 'next/link'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { credentialContent, credentialRecipientName } from '@/lib/credentials/content'
@@ -59,6 +60,7 @@ export default async function CredentialsPage({
       name: c.name,
       // One-time credentials share one entry in the achievement filter.
       achievement: { id: c.oneTime ? 'one-time' : (achievement?.id ?? 0), name: achievement?.name ?? c.name },
+      oneTimeId: c.oneTime ? (typeof c.oneTime === 'object' ? c.oneTime.id : c.oneTime) : null,
       issuer: { id: issuer.id, name: issuer.name },
       recipient: { id: recipient.id, name: credentialRecipientName(c) ?? recipient.name, email: recipient.email },
       // Only staff see who issued what.
@@ -79,8 +81,7 @@ export default async function CredentialsPage({
         </div>
         {isIssuer && (
           <div className="flex gap-2">
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the admin panel has its own root layout */}
-            <a href="/admin/collections/one-time-credentials/create" className="btn btn-outline btn-sm">One-time</a>
+            <Link href="/dashboard/one-time" className="btn btn-outline btn-sm">One-time</Link>
             <a href="/dashboard/issue/bulk" className="btn btn-outline btn-sm">Bulk issue</a>
             <a href="/dashboard/issue" className="btn btn-primary btn-sm">+ Issue new</a>
           </div>

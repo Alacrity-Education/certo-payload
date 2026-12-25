@@ -6,6 +6,8 @@ export interface CredentialRow {
   uid: string | null
   name: string
   achievement: { id: number | 'one-time'; name: string }
+  /** The one-time entry holding its text, if it is a one-time credential. */
+  oneTimeId: number | null
   issuer: { id: number; name: string }
   recipient: { id: number; name: string; email: string }
   /** Email of the account that issued it; null if not recorded or not visible to this user. */
@@ -278,6 +280,9 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
                     <td>
                       <div className="flex justify-end gap-1">
                         {c.uid && <a href={`/credentials/${c.uid}`} className="btn btn-ghost btn-xs">View</a>}
+                        {isIssuer && c.oneTimeId && !c.revoked && (
+                          <a href={`/dashboard/one-time/${c.oneTimeId}`} className="btn btn-ghost btn-xs">Edit</a>
+                        )}
                         {isIssuer && !c.revoked && (
                           <button onClick={() => doRevoke(c.id)} className="btn btn-ghost btn-xs text-error" disabled={isBusy}>
                             {busy[c.id] === 'revoke' ? <span className="loading loading-spinner loading-xs" /> : 'Revoke'}

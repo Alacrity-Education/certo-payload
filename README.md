@@ -116,10 +116,10 @@ Admins and issuers can sign in with [Authentik](https://goauthentik.io) (OpenID 
 
 ## One-time credentials
 
-For certificates written for one person, such as volunteering, use **One-time credentials** in the admin panel (also linked from the dashboard sidebar). Each entry has its own title, description and criteria, and does not need an Achievement.
+For certificates written for one person, such as volunteering, use **One-time credential** in the dashboard sidebar. The same entries are under *One-time credentials* in the admin panel, which can also attach a badge image. Each entry has its own title, description and criteria, and does not need an Achievement.
 
 - *Issue and send* signs the credential and emails it to the recipient straight away.
-- Editing an entry later signs the new text under the same link, ID and issue date. No new email is sent. The recipient's email and the issuer cannot be changed.
+- Editing an entry later (*Edit* in the dashboard's credential list) signs the new text under the same link, ID and issue date. No new email is sent. The recipient's email and the issuer cannot be changed.
 - Revoke it from the dashboard or its credential record. Revoked entries can no longer be edited, and entries are never deleted.
 
 To give many people the same text, keep using an Achievement; the Volunteer template works with both.

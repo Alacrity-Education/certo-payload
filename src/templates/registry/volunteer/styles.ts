@@ -7,8 +7,8 @@
  *           from the page box, not the viewport, so the scaled-down preview in
  *           the dashboard's template picker lays out like the real page.
  *  - Print: always the landscape layout, sized from its own container width
- *           (--u = 1cqw), so it is right in the dashboard preview and at
- *           297 mm wide when printed.
+ *           (--u = 1cqw) in the dashboard preview, and from the paper
+ *           (--u = 2.97mm) when printed.
  *
  * Brand: alacrity.education (purples, Lexend Deca for display, Lexend for
  * text, the line-drawn raven).
@@ -159,6 +159,10 @@ export const PRINT_CSS = `${FONTS}${BASE}
 ${landscape('.vol.vol--print')}
 @media print{
   @page{size:A4 landscape;margin:0}
-  .vol-printbox{width:297mm;height:210mm;break-inside:avoid}
+  .vol-printbox{width:297mm;height:210mm;break-inside:avoid;container-type:normal}
+  /* Paper is always 297mm wide, so size from that. This layout is hidden on
+     screen, where cqw falls back to the window width, and browsers can carry
+     that size into print: text then gets cut off. */
+  .vol.vol--print{--u:2.97mm}
 }
 `

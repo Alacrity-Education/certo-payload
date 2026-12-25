@@ -5,8 +5,8 @@
  *  - Page:  portrait stack on phones, A4-proportioned one-screen layout on
  *           landscape screens (--u = min(1vw, 1.414vh)).
  *  - Print: always the landscape layout, sized from its own container width
- *           (--u = 1cqw), so it is correct in the dashboard preview and at
- *           297mm wide when printed.
+ *           (--u = 1cqw) in the dashboard preview, and from the paper
+ *           (--u = 2.97mm) when printed.
  */
 
 const MEDIA = '/api/media/file'
@@ -162,6 +162,10 @@ export const PRINT_CSS = `${FONTS}${BASE}
 ${landscape('.eco--print')}
 @media print{
   @page{size:A4 landscape;margin:0}
-  .eco-printbox{width:297mm;height:210mm;break-inside:avoid}
+  .eco-printbox{width:297mm;height:210mm;break-inside:avoid;container-type:normal}
+  /* Paper is always 297mm wide, so size from that. This layout is hidden on
+     screen, where cqw falls back to the window width, and browsers can carry
+     that size into print: text then gets cut off. */
+  .eco--print{--u:2.97mm}
 }
 `
