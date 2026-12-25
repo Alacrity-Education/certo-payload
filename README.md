@@ -108,7 +108,7 @@ Admins and issuers can sign in with [Authentik](https://goauthentik.io) (OpenID 
 
 - On every sign-in the Certo role is set from the groups: `certo-admins` → Admin, `certo-issuers` → Issuer. Anyone in neither group is refused.
 - First sign-in creates the account, or takes over an existing Certo account with the same email. New Admins/Issuers are added to the issuer Profile in `AUTHENTIK_ISSUER_PROFILE_ID`, so everyone issues as the organisation. A Profile can be shared by many accounts (*Profiles → Login accounts*).
-- Accounts that have signed in with Authentik can no longer use password login (or password reset). Accounts created by hand keep password login. Keep one local admin as a break-glass account, with an email that does **not** exist in Authentik.
+- Accounts that have signed in with Authentik can no longer use password login (or password reset). Accounts created by hand keep password login, on `/admin` only: `/login` and the landing page offer Authentik alone. Keep one local admin as a break-glass account, with an email that does **not** exist in Authentik.
 - Removing someone from the groups takes effect at their next sign-in attempt: they are refused, demoted to Recipient and their open sessions end. A session they already have stays valid until it expires (2 hours by default). To cut access immediately, change their role in Certo too.
 - Logging out of Certo does not log out of Authentik.
 
@@ -162,7 +162,7 @@ docker run -d --name certo -p 3000:3000 \
 
 | URL | What it does |
 |---|---|
-| `http://localhost:3000` | Public landing page |
+| `http://localhost:3000` | Public landing page: enter a credential ID to view it |
 | `http://localhost:3000/admin` | PayloadCMS admin panel |
 | `http://localhost:3000/dashboard` | Issuer / recipient dashboard |
 | `http://localhost:3000/credentials/:uid` | Public credential badge page |
