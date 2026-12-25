@@ -5,7 +5,7 @@ export interface CredentialRow {
   id: number
   uid: string | null
   name: string
-  achievement: { id: number; name: string }
+  achievement: { id: number | 'one-time'; name: string }
   issuer: { id: number; name: string }
   recipient: { id: number; name: string; email: string }
   /** Email of the account that issued it; null if not recorded or not visible to this user. */
@@ -57,7 +57,9 @@ export function CredentialTable({ credentials: initial, isIssuer, defaultRecipie
 
   const achievements = useMemo(() => {
     const map = new Map<string, string>()
-    for (const c of initial) map.set(String(c.achievement.id), c.achievement.name)
+    for (const c of initial) {
+      map.set(String(c.achievement.id), c.achievement.id === 'one-time' ? 'One-time credentials' : c.achievement.name)
+    }
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
   }, [initial])
 

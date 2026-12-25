@@ -1,8 +1,9 @@
 import React from 'react'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { credentialContent } from '@/lib/credentials/content'
 import { requireAuth } from '@/lib/auth-utils'
-import type { Profile, Achievement, Credential } from '@/payload-types'
+import type { Profile, Credential } from '@/payload-types'
 
 export const metadata = { title: 'Dashboard — Alacrity OpenBadges' }
 
@@ -119,7 +120,7 @@ export default async function DashboardPage() {
               </thead>
               <tbody>
                 {recentCredentials.map(c => {
-                  const achievement = c.achievement as Achievement
+                  const achievement = credentialContent(c)
                   const party = isIssuer ? (c.recipient as Profile) : (c.issuer as Profile)
                   const expired = c.expirationDate && new Date(c.expirationDate) < new Date()
                   const status = c.revoked ? 'Revoked' : expired ? 'Expired' : 'Valid'

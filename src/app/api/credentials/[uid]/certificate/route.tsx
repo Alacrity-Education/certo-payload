@@ -4,7 +4,8 @@ import config from '@payload-config'
 import QRCode from 'qrcode'
 import { readFile } from 'fs/promises'
 import path from 'path'
-import type { Profile, Achievement, Media } from '@/payload-types'
+import type { Media, Profile } from '@/payload-types'
+import { credentialContent, credentialRecipientName } from '@/lib/credentials/content'
 
 export const runtime = 'nodejs'
 
@@ -83,8 +84,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ uid: str
   if (!doc) return new Response('Not found', { status: 404 })
 
   const issuer = doc.issuer as Profile
-  const recipient = doc.recipient as Profile
-  const achievement = doc.achievement as Achievement
+  const achievement = credentialContent(doc)
 
   const issuanceDateLabel = new Date(doc.issuanceDate).toLocaleDateString(undefined, { dateStyle: 'long' })
   const revoked = doc.revoked ?? false
@@ -144,7 +144,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ uid: str
               Certificate of Achievement
             </div>
             <div style={{ marginTop: 42, fontSize: 46, letterSpacing: 1, textTransform: 'uppercase', color: INK, textAlign: 'center' }}>
-              {recipient?.name ?? ''}
+              {credentialRecipientName(doc) ?? ''}
             </div>
             <div style={{ marginTop: 34, fontSize: 30, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: INDIGO, textAlign: 'center' }}>
               {achievement?.name ?? doc.name}

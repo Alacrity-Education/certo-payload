@@ -6,6 +6,7 @@ import * as migration_20261211_215537 from './20261211_215537';
 import * as migration_20261211_221451 from './20261211_221451';
 import * as migration_20261212_000123_add_credential_issued_by from './20261212_000123_add_credential_issued_by';
 import * as migration_20261217_142030_add_volunteer_template from './20261217_142030_add_volunteer_template';
+import * as migration_20261225_183751_add_one_time_credentials from './20261225_183751_add_one_time_credentials';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261217_142030_add_volunteer_template.up,
     down: migration_20261217_142030_add_volunteer_template.down,
-    name: '20261217_142030_add_volunteer_template'
+    name: '20261217_142030_add_volunteer_template',
+  },
+  {
+    up: migration_20261225_183751_add_one_time_credentials.up,
+    down: migration_20261225_183751_add_one_time_credentials.down,
+    name: '20261225_183751_add_one_time_credentials'
   },
 ];

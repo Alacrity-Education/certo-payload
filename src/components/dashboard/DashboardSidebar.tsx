@@ -10,6 +10,7 @@ interface Props {
 const navItems = [
   { href: '/dashboard', label: 'Overview', icon: '◈', exact: true, roles: ['admin', 'issuer'] },
   { href: '/dashboard/issue', label: 'Issue credential', icon: '+', exact: false, roles: ['admin', 'issuer'] },
+  { href: '/admin/collections/one-time-credentials/create', label: 'One-time credential', icon: '✎', exact: false, roles: ['admin', 'issuer'] },
   { href: '/dashboard/credentials', label: 'Credentials', icon: '⊟', exact: false, roles: ['admin', 'issuer'] },
   { href: '/dashboard/achievements', label: 'Achievements', icon: '◉', exact: false, roles: ['admin', 'issuer'] },
   { href: '/dashboard/users', label: 'Users', icon: '◎', exact: false, roles: ['admin'] },

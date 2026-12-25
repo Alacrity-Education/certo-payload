@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import type { Profile, Achievement } from '@/payload-types'
+import type { Profile } from '@/payload-types'
+import { credentialContent } from '@/lib/credentials/content'
 
 export const runtime = 'nodejs'
 
@@ -22,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ uid: st
   }
 
   const issuer = doc.issuer as Profile
-  const achievement = doc.achievement as Achievement
+  const achievement = credentialContent(doc)
 
   const achievementName = achievement?.name ?? doc.name ?? 'Digital Credential'
   const issuerName = issuer?.name ?? 'Unknown Issuer'

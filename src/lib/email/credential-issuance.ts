@@ -1,4 +1,4 @@
-import type { BasePayload } from 'payload'
+import type { BasePayload, PayloadRequest } from 'payload'
 
 const FRONTEND_URL = () => process.env.PUBLIC_URL || process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3000'
 
@@ -13,11 +13,12 @@ export async function sendCredentialEmail(
     issuer?: number | string | { id: number | string } | null
   },
   payload: BasePayload,
+  req?: PayloadRequest,
 ): Promise<void> {
   const recipientId =
     typeof credentialDoc.recipient === 'object' ? credentialDoc.recipient.id : credentialDoc.recipient
 
-  const recipient = await payload.findByID({ collection: 'profiles', id: recipientId, depth: 0 })
+  const recipient = await payload.findByID({ collection: 'profiles', id: recipientId, depth: 0, req })
   if (!recipient?.email) return
 
   // Support contact is the issuer's email (falls back if the issuer has none).
@@ -27,7 +28,7 @@ export async function sendCredentialEmail(
       ? credentialDoc.issuer.id
       : credentialDoc.issuer
   if (issuerId) {
-    const issuer = await payload.findByID({ collection: 'profiles', id: issuerId, depth: 0 })
+    const issuer = await payload.findByID({ collection: 'profiles', id: issuerId, depth: 0, req })
     if (issuer?.email) supportEmail = issuer.email as string
   }
 

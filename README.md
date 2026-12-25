@@ -114,6 +114,18 @@ Admins and issuers can sign in with [Authentik](https://goauthentik.io) (OpenID 
 
 ---
 
+## One-time credentials
+
+For certificates written for one person, such as volunteering, use **One-time credentials** in the admin panel (also linked from the dashboard sidebar). Each entry has its own title, description and criteria, and does not need an Achievement.
+
+- *Issue and send* signs the credential and emails it to the recipient straight away.
+- Editing an entry later signs the new text under the same link, ID and issue date. No new email is sent. The recipient's email and the issuer cannot be changed.
+- Revoke it from the dashboard or its credential record. Revoked entries can no longer be edited, and entries are never deleted.
+
+To give many people the same text, keep using an Achievement; the Volunteer template works with both.
+
+---
+
 ## Docker image
 
 Every push to `main` builds `ghcr.io/alacrity-education/certo-payload` with GitHub Actions (`.github/workflows/docker-image.yml`). It is tagged `latest` and `sha-<commit>`; `v*` git tags also produce version tags. Pull requests are built but not pushed. After the first push, check that the package's visibility in GitHub's package settings is what you want.

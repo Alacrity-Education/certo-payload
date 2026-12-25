@@ -4,7 +4,7 @@ import jsonld from 'jsonld'
 import { loadNodePrivateKey, loadNodePublicKey, encodeMultibaseBase58, decodeMultibaseBase58 } from './keys'
 import { buildUnsignedCredential } from './document'
 import { documentLoader } from './document-loader'
-import type { BasePayload } from 'payload'
+import type { BasePayload, PayloadRequest } from 'payload'
 import type { Credential } from '../../payload-types'
 
 const PUBLIC_URL = () => process.env.PUBLIC_URL || process.env.PAYLOAD_PUBLIC_SERVER_URL || 'http://localhost:3000'
@@ -52,19 +52,27 @@ async function buildSignData(
 export async function buildAndSignCredential(
   credentialDoc: Credential,
   payload: BasePayload,
+  /** Pass inside hooks, to see documents created in the same transaction. */
+  req?: PayloadRequest,
 ): Promise<{ verifiableCredential: Record<string, unknown>; proof: Record<string, unknown>[]; jws: string }> {
   const issuerId = typeof credentialDoc.issuer === 'object' ? credentialDoc.issuer.id : credentialDoc.issuer
   const recipientId = typeof credentialDoc.recipient === 'object' ? credentialDoc.recipient.id : credentialDoc.recipient
-  const achievementId = typeof credentialDoc.achievement === 'object' ? credentialDoc.achievement.id : credentialDoc.achievement
+  const { achievement: achievementRef, oneTime: oneTimeRef } = credentialDoc
+  const contentRef = oneTimeRef ?? achievementRef
+  if (!contentRef) throw new Error('Credential has neither an achievement nor one-time text')
+  const contentId = typeof contentRef === 'object' ? contentRef.id : contentRef
 
   const [issuerProfile, recipientProfile, achievement] = await Promise.all([
-    payload.findByID({ collection: 'profiles', id: issuerId, depth: 1 }),
-    payload.findByID({ collection: 'profiles', id: recipientId, depth: 1 }),
-    payload.findByID({ collection: 'achievements', id: achievementId, depth: 1 }),
+    payload.findByID({ collection: 'profiles', id: issuerId, depth: 1, req }),
+    payload.findByID({ collection: 'profiles', id: recipientId, depth: 1, req }),
+    oneTimeRef
+      ? payload.findByID({ collection: 'one-time-credentials', id: contentId, depth: 1, req })
+      : payload.findByID({ collection: 'achievements', id: contentId, depth: 1, req }),
   ])
 
+  const uid = credentialDoc.uid ?? credentialDoc.id.toString()
   const unsignedDoc = buildUnsignedCredential({
-    uid: credentialDoc.uid ?? credentialDoc.id.toString(),
+    uid,
     name: credentialDoc.name,
     issuanceDate: credentialDoc.issuanceDate,
     expirationDate: credentialDoc.expirationDate,
@@ -80,7 +88,10 @@ export async function buildAndSignCredential(
     },
     recipientDid: credentialDoc.recipientDid,
     achievement: {
-      id: String(achievement.id),
+      // A one-time credential defines its achievement itself; there is no shared one.
+      id: oneTimeRef
+        ? `${PUBLIC_URL()}/credentials/${uid}#achievement`
+        : `${PUBLIC_URL()}/api/achievements/${achievement.id}`,
       name: achievement.name as string,
       description: achievement.description as string,
       image: achievement.image as { url?: string } | null,

@@ -5,3 +5,11 @@
     margin-top: 0;
   }
 }
+
+// Links at the top of a one-time credential (components/admin/IssuedCredentialLinks.tsx)
+.issued-credential {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0 0 var(--base);
+}

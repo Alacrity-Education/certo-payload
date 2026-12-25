@@ -1,5 +1,5 @@
 import type { CollectionConfig, FieldAccess } from 'payload'
-import type { User } from '../payload-types'
+import type { Credential, User } from '../payload-types'
 import { buildAndSignCredential } from '../lib/credentials/signing'
 import { sendCredentialEmail } from '../lib/email/credential-issuance'
 import { getCredentialByUid, verifyCredentialByUid, revokeCredential, resendCredentialEmail } from '../endpoints/credential-uid'
@@ -18,6 +18,7 @@ const IMMUTABLE_FIELDS = [
   'issuer',
   'recipient',
   'achievement',
+  'oneTime',
   'issuedBy',
 ] as const
 
@@ -84,7 +85,7 @@ export const Credentials: CollectionConfig = {
         if (operation !== 'create') return
 
         try {
-          const { verifiableCredential, proof, jws } = await buildAndSignCredential(doc, req.payload)
+          const { verifiableCredential, proof, jws } = await buildAndSignCredential(doc, req.payload, req)
 
           await req.payload.update({
             collection: 'credentials',
@@ -96,7 +97,7 @@ export const Credentials: CollectionConfig = {
 
           // Send notification email (best-effort)
           try {
-            await sendCredentialEmail(doc, req.payload)
+            await sendCredentialEmail(doc, req.payload, req)
             await req.payload.update({
               collection: 'credentials',
               id: doc.id,
@@ -214,7 +215,23 @@ export const Credentials: CollectionConfig = {
       name: 'achievement',
       type: 'relationship',
       relationTo: 'achievements',
-      required: true,
+      // Required, except on a one-time credential, which has its own text.
+      validate: (value: unknown, { siblingData }: { siblingData: Partial<Credential> }) =>
+        Boolean(value || siblingData.oneTime) || 'Select an achievement.',
+    },
+    {
+      name: 'oneTime',
+      label: 'One-time credential',
+      type: 'relationship',
+      relationTo: 'one-time-credentials',
+      unique: true,
+      // Set when a one-time credential is issued.
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        condition: (data) => Boolean(data?.oneTime),
+        description: 'The title, description and criteria are edited there.',
+      },
     },
     {
       name: 'verifiableCredential',

@@ -30,6 +30,7 @@ export interface UnsignedCredentialInput {
   }
   recipientDid?: string | null
   achievement: {
+    /** Absolute URL identifying the achievement. */
     id: string
     name: string
     description: string
@@ -78,7 +79,7 @@ export function buildUnsignedCredential(input: UnsignedCredentialInput): Record<
         (input.recipient.email ? `mailto:${input.recipient.email}` : `${base}/api/profiles/${input.recipient.id}`),
       type: ['AchievementSubject'],
       achievement: {
-        id: `${base}/api/achievements/${input.achievement.id}`,
+        id: input.achievement.id,
         type: ['Achievement'],
         name: input.achievement.name,
         description: input.achievement.description,

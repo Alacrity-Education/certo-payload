@@ -67,6 +67,7 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    'one-time-credentials': OneTimeCredential;
     users: User;
     media: Media;
     profiles: Profile;
@@ -79,6 +80,7 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    'one-time-credentials': OneTimeCredentialsSelect<false> | OneTimeCredentialsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
@@ -124,44 +126,54 @@ export interface UserAuthOperations {
   };
 }
 /**
- * User accounts for logging in to the admin panel and dashboard. Roles: "Admin" can manage all data; "Issuer" can create achievements and issue credentials; "Recipient" is a credential holder. Staff who sign in with Authentik get an account automatically, with their role synced from their Authentik groups on every sign-in. Accounts created here by hand use password login.
+ * Certificates written for one person, such as volunteering. Saving a new entry issues the credential and emails it to the recipient.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "one-time-credentials".
  */
-export interface User {
+export interface OneTimeCredential {
   id: number;
   /**
-   * Admin: full access to all data and settings. Issuer: can manage achievements and issue credentials via the dashboard. Recipient: can receive credentials (no dashboard access).
+   * As it should appear on the certificate.
    */
-  role: 'admin' | 'issuer' | 'recipient';
+  recipientName: string;
   /**
-   * The Profile linked to this account. For issuers, the profile must have "Is issuer" enabled. You can also set this from the Profile side (Profiles → Login account tab).
+   * The certificate is sent here. Cannot be changed once issued.
    */
-  profile?: (number | null) | Profile;
+  recipientEmail: string;
   /**
-   * Set automatically when this person first signs in with Authentik. Accounts with an Authentik ID cannot use password login.
+   * What it is for. The Volunteer template prints it after "volunteered with Alacrity for", so name the project or activity.
    */
-  authentikSub?: string | null;
+  name: string;
+  /**
+   * What this person did.
+   */
+  description: string;
+  criteria: {
+    /**
+     * How it was earned, such as the period, hours or type of work.
+     */
+    narrative: string;
+  };
+  /**
+   * Layout of the certificate.
+   */
+  template: 'airboxb' | 'classic' | 'ecocrafting' | 'modern' | 'volunteer';
+  achievementType: 'Badge' | 'Certificate' | 'Diploma' | 'Course' | 'Workshop';
+  /**
+   * Cannot be changed once issued.
+   */
+  issuer: number | Profile;
+  /**
+   * Optional. Leave empty if it never expires.
+   */
+  expirationDate?: string | null;
+  /**
+   * Optional. The Volunteer template does not show it.
+   */
+  image?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
 }
 /**
  * Profiles represent organisations (issuers) or individuals (recipients). To set up an issuer: create a User with role "Issuer", then create a Profile here, enable "Is issuer", and link it to that user account.
@@ -226,6 +238,46 @@ export interface Media {
   focalY?: number | null;
 }
 /**
+ * User accounts for logging in to the admin panel and dashboard. Roles: "Admin" can manage all data; "Issuer" can create achievements and issue credentials; "Recipient" is a credential holder. Staff who sign in with Authentik get an account automatically, with their role synced from their Authentik groups on every sign-in. Accounts created here by hand use password login.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Admin: full access to all data and settings. Issuer: can manage achievements and issue credentials via the dashboard. Recipient: can receive credentials (no dashboard access).
+   */
+  role: 'admin' | 'issuer' | 'recipient';
+  /**
+   * The Profile linked to this account. For issuers, the profile must have "Is issuer" enabled. You can also set this from the Profile side (Profiles → Login account tab).
+   */
+  profile?: (number | null) | Profile;
+  /**
+   * Set automatically when this person first signs in with Authentik. Accounts with an Authentik ID cannot use password login.
+   */
+  authentikSub?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "achievements".
  */
@@ -277,7 +329,11 @@ export interface Credential {
    * Optional DID or URL override for credentialSubject.id
    */
   recipientDid?: string | null;
-  achievement: number | Achievement;
+  achievement?: (number | null) | Achievement;
+  /**
+   * The title, description and criteria are edited there.
+   */
+  oneTime?: (number | null) | OneTimeCredential;
   /**
    * Full signed OBv3 JSON-LD document. Auto-populated on create.
    */
@@ -328,6 +384,10 @@ export interface PayloadKv {
 export interface PayloadLockedDocument {
   id: number;
   document?:
+    | ({
+        relationTo: 'one-time-credentials';
+        value: number | OneTimeCredential;
+      } | null)
     | ({
         relationTo: 'users';
         value: number | User;
@@ -389,6 +449,28 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "one-time-credentials_select".
+ */
+export interface OneTimeCredentialsSelect<T extends boolean = true> {
+  recipientName?: T;
+  recipientEmail?: T;
+  name?: T;
+  description?: T;
+  criteria?:
+    | T
+    | {
+        narrative?: T;
+      };
+  template?: T;
+  achievementType?: T;
+  issuer?: T;
+  expirationDate?: T;
+  image?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -491,6 +573,7 @@ export interface CredentialsSelect<T extends boolean = true> {
   issuedBy?: T;
   recipientDid?: T;
   achievement?: T;
+  oneTime?: T;
   verifiableCredential?: T;
   proof?: T;
   jws?: T;

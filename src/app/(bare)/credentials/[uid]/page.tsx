@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Metadata } from 'next'
-import type { Profile, Achievement } from '@/payload-types'
+import type { Profile } from '@/payload-types'
+import { credentialContent } from '@/lib/credentials/content'
 import { buildCredentialView } from '@/templates/build-view'
 import { getTemplate } from '@/templates/registry'
 
@@ -25,7 +26,7 @@ export async function generateMetadata({
   const doc = result.docs[0]
   if (!doc) return { title: 'Credential not found' }
   const issuer = doc.issuer as Profile
-  const achievement = doc.achievement as Achievement
+  const achievement = credentialContent(doc)
   return {
     title: achievement?.name ?? doc.name,
     description: `Issued by ${issuer?.name ?? 'Unknown'}`,
@@ -55,7 +56,7 @@ export default async function CredentialPage({ params }: { params: Promise<{ uid
   const doc = result.docs[0]
   if (!doc) notFound()
 
-  const achievement = doc.achievement as Achievement
+  const achievement = credentialContent(doc)
   const view = await buildCredentialView(doc)
   const template = getTemplate(achievement?.template)
 

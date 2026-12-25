@@ -11,6 +11,7 @@ import { Media } from './collections/Media'
 import { Profiles } from './collections/Profiles'
 import { Achievements } from './collections/Achievements'
 import { Credentials } from './collections/Credentials'
+import { OneTimeCredentials } from './collections/OneTimeCredentials'
 import { issuerKeyEndpoint } from './endpoints/issuer-key'
 import { migrations } from './migrations'
 
@@ -27,7 +28,7 @@ export default buildConfig({
       afterLogin: ['/components/admin/AuthentikLoginButton#AuthentikLoginButton'],
     },
   },
-  collections: [Users, Media, Profiles, Achievements, Credentials],
+  collections: [OneTimeCredentials, Users, Media, Profiles, Achievements, Credentials],
   endpoints: [issuerKeyEndpoint],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

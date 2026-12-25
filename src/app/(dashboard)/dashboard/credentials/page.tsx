@@ -1,8 +1,9 @@
 import React from 'react'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { credentialContent, credentialRecipientName } from '@/lib/credentials/content'
 import { requireAuth } from '@/lib/auth-utils'
-import type { Profile, Achievement, Credential, User } from '@/payload-types'
+import type { Profile, Credential, User } from '@/payload-types'
 import type { Where } from 'payload'
 import { CredentialTable, type CredentialRow } from '@/components/dashboard/CredentialTable'
 
@@ -48,7 +49,7 @@ export default async function CredentialsPage({
   }
 
   const rows: CredentialRow[] = credentials.map(c => {
-    const achievement = c.achievement as Achievement
+    const achievement = credentialContent(c)
     const issuer = c.issuer as Profile
     const recipient = c.recipient as Profile
     const issuedBy = c.issuedBy as User | null | undefined
@@ -56,9 +57,10 @@ export default async function CredentialsPage({
       id: c.id,
       uid: c.uid ?? null,
       name: c.name,
-      achievement: { id: achievement.id, name: achievement.name },
+      // One-time credentials share one entry in the achievement filter.
+      achievement: { id: c.oneTime ? 'one-time' : (achievement?.id ?? 0), name: achievement?.name ?? c.name },
       issuer: { id: issuer.id, name: issuer.name },
-      recipient: { id: recipient.id, name: recipient.name, email: recipient.email },
+      recipient: { id: recipient.id, name: credentialRecipientName(c) ?? recipient.name, email: recipient.email },
       // Only staff see who issued what.
       issuedBy: isIssuer && issuedBy && typeof issuedBy === 'object' ? issuedBy.email : null,
       issuanceDate: c.issuanceDate,
@@ -77,6 +79,8 @@ export default async function CredentialsPage({
         </div>
         {isIssuer && (
           <div className="flex gap-2">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the admin panel has its own root layout */}
+            <a href="/admin/collections/one-time-credentials/create" className="btn btn-outline btn-sm">One-time</a>
             <a href="/dashboard/issue/bulk" className="btn btn-outline btn-sm">Bulk issue</a>
             <a href="/dashboard/issue" className="btn btn-primary btn-sm">+ Issue new</a>
           </div>

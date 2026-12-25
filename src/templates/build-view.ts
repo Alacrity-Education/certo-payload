@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
-import type { Achievement, Credential, Media, Profile } from '@/payload-types'
+import type { Credential, Media, Profile } from '@/payload-types'
+import { credentialContent, credentialRecipientName } from '@/lib/credentials/content'
 import type { CredentialView } from './types'
 
 const PUBLIC_URL = process.env.PUBLIC_URL || 'http://localhost:3000'
@@ -33,8 +34,7 @@ function signingLabelFromProof(proof: Credential['proof']): string | null {
  */
 export async function buildCredentialView(doc: Credential): Promise<CredentialView> {
   const issuer = doc.issuer as Profile
-  const recipient = doc.recipient as Profile
-  const achievement = doc.achievement as Achievement
+  const achievement = credentialContent(doc)
 
   const uid = doc.uid ?? String(doc.id)
   const revoked = doc.revoked ?? false
@@ -69,7 +69,7 @@ export async function buildCredentialView(doc: Credential): Promise<CredentialVi
       linkedinOrgId: process.env.LINKEDIN_ORG_ID || '86409175',
     },
     recipient: {
-      name: recipient?.name ?? 'Unknown recipient',
+      name: credentialRecipientName(doc) ?? 'Unknown recipient',
     },
     issuanceDateISO: doc.issuanceDate,
     expirationDateISO: doc.expirationDate ?? null,
